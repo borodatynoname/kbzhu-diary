@@ -5,7 +5,7 @@ Russian UI, system light/dark theme, reusable foods, daily history, estimated or
 No account or backend. Calculated targets are approximate, not medical advice.
 
 ## Development
-Use JDK 17, Android SDK 36/build-tools 36, and Xcode 27 for iOS.
+Use JDK 17, Android SDK 37.1/build-tools 36, and Xcode 27 for iOS.
 Versions live in `gradle/libs.versions.toml`. Local SDK paths belong in ignored
 `local.properties` (`sdk.dir=...`) or `ANDROID_HOME`; never commit machine paths.
 

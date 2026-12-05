@@ -24,7 +24,7 @@ Diary records snapshot food data. IDs are generated independently of list positi
 ## Toolchain
 Verified against published Maven metadata and official documentation on 2026-12-05:
 Kotlin/Compose compiler 2.5.0, Compose Multiplatform 1.13.0, AGP 9.4.1,
-Gradle 9.6.0, JDK 17; Android compile/target 36, minimum 26; iOS minimum 16.
+Gradle 9.6.0, JDK 17; Android compile 37.1 / target 36, minimum 26; iOS minimum 16.
 Kotlin compatibility lists Xcode 27.0 for Kotlin 2.5.0. Installed Xcode 14.2
 is insufficient; the owner will install Xcode 27. No downgrade to obsolete KMP.
 
