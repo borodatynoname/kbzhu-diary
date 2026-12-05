@@ -1,10 +1,14 @@
 package dev.kbzhu.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.domain.Nutrition
@@ -30,22 +34,72 @@ internal fun energy(value: Double): String = round(value).toLong().toString()
 internal fun nutritionText(value: Nutrition) = "${energy(value.calories)} ккал · Б ${number(value.protein)} · Ж ${number(value.fat)} · У ${number(value.carbs)} г"
 
 @Composable
-internal fun NumberField(value: String, onChange: (String) -> Unit, label: String, enabled: Boolean = true) {
-    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), enabled = enabled,
-        modifier = Modifier.fillMaxWidth())
+internal fun NumberField(value: String, onChange: (String) -> Unit, label: String, enabled: Boolean = true, modifier: Modifier = Modifier) {
+    FilledField(value, onChange, label, enabled, modifier, KeyboardType.Decimal)
+}
+
+@Composable
+internal fun FilledField(value: String, onChange: (String) -> Unit, label: String, enabled: Boolean = true, modifier: Modifier = Modifier, keyboardType: KeyboardType = KeyboardType.Text) {
+    TextField(value, onChange, label = { Text(label) }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType), enabled = enabled,
+        modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+        ))
+}
+
+@Composable
+internal fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+    }
+}
+
+@Composable
+internal fun ScreenHeading(title: String, subtitle: String? = null) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineMedium)
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun <T> SegmentedOptions(value: T, values: List<T>, text: (T) -> String, onChange: (T) -> Unit, enabled: Boolean = true) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(16.dp)) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            values.forEach { option ->
+                val selected = option == value
+                TextButton(onClick = { onChange(option) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                    shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        containerColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )) { Text(text(option), style = MaterialTheme.typography.labelLarge) }
+            }
+        }
+    }
 }
 
 @Composable
 internal fun <T> Choice(label: String, value: T, values: List<T>, text: (T) -> String, onChange: (T) -> Unit, enabled: Boolean = true) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Text("$label: ${text(value)}")
-        }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            values.forEach { option ->
-                DropdownMenuItem(text = { Text(text(option)) }, onClick = { onChange(option); expanded = false })
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box {
+            OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(14.dp)) {
+                Text(text(value), modifier = Modifier.weight(1f))
+                LineIcon(AppIcon.Next)
+            }
+            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                values.forEach { option -> DropdownMenuItem(text = { Text(text(option)) }, onClick = { onChange(option); expanded = false }) }
             }
         }
     }
