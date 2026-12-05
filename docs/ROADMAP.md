@@ -1,13 +1,13 @@
 # Roadmap
 
-## Current stage: bootstrap approval, domain and diary implementation
+## Current stage: shared UI and platform validation
 - [x] Interview and MVP agreed.
 - [x] Inspect environment and verify stable versions against official sources.
 - [x] Record requirements, architecture, and agent workflow.
 - [x] Owner approved `docs: define MVP requirements and development workflow`.
 - [x] Gradle Wrapper, shared module, Android launcher, and iOS Xcode host.
-- [ ] Pure nutrition calculations and validation, common tests.
-- [ ] Local persistence and diary operations, common repository tests.
+- [x] Pure nutrition calculations and validation, 9 common tests (commit 9f69dad).
+- [x] Local persistence and diary operations, 6 common repository tests.
 - [ ] Russian shared UI: diary, food library, profile and targets.
 - [ ] Android build, lint, launch, and flow checks.
 - [ ] iOS framework/app build, launch, and flow checks after Xcode update.
@@ -25,4 +25,5 @@
 Android: bootstrap APK assembled successfully with SDK 37.1 (installed by Gradle); not launched yet.
 iOS: project/plist syntax checked with plutil; no framework/app build or launch.
 Common tests: 15 calculation/repository tests passed on JVM; awaiting separate commits.
-Bootstrap commit pending owner approval.
+Bootstrap f4c7d20 and calculations 9f69dad committed and pushed after approval.
+Complete UI compiles on Android; runtime flow checks in progress.

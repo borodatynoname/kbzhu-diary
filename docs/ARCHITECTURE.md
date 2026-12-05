@@ -16,8 +16,7 @@ screens. Simple screen state and constructor injection avoid navigation/DI frame
 Immutable serializable models, pure calculation/validation functions, one repository
 publishing StateFlow, and a small Compose root. Writes are serialized by a Mutex and
 run off the UI thread; publish only after persistence succeeds. Local versioned JSON
-is sufficient for a small personal diary. Android uses private preferences with a
-checked commit; iOS uses an atomic file write. A damaged/unsupported file is never
+is sufficient for a small personal diary. Both platforms use an atomic file replacement in private application storage. A damaged/unsupported file is never
 silently overwritten. SQL storage can replace the adapter if real usage warrants it.
 Diary records snapshot food data. IDs are generated independently of list positions.
 
