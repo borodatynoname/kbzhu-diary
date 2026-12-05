@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+.konan/
+**/build/
+local.properties
+local.env
+.env
+*.jks
+*.keystore
+.idea/
+*.iml
+.DS_Store
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.swiftpm/
