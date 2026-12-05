@@ -20,11 +20,20 @@ Read this file and the current stage in docs/ROADMAP.md first. Load only relevan
 - No extra agents unless explicitly requested or substantially necessary and permitted.
 - Use focused checks while implementing; run full checks after meaningful stages.
 
-## Commands (after bootstrap)
+## Build outputs
+Generated artifacts live outside the checkout under Gradle User Home to avoid duplicate
+files observed in the Documents workspace. Use `./gradlew printBuildPaths` to locate APKs
+and reports. Keep Xcode framework search paths based on BUILT_PRODUCTS_DIR.
+
+## Commands
 - `./gradlew :shared:allTests` — common tests on configured targets (requires Xcode for iOS).
 - `./gradlew :shared:jvmTest` — common business and persistence tests without Xcode.
 - `./gradlew :androidApp:assembleDebug :androidApp:lintDebug` — Android build and lint.
 - `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` — shared iOS framework.
 - `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build`
+
+The owner will validate iOS in Simulator; a physical iPhone is not required.
+After implementation explain KMP-specific choices using this project and the owner’s Android-native experience,
+including every part of the small Swift host and why iOS needs an entry point.
 
 See README for environment setup. Check task names after changing plugins.

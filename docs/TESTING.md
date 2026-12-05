@@ -1,0 +1,39 @@
+# Manual acceptance checklist
+
+Run this on Android and iOS Simulator separately. Start with a new installation or use
+uniquely named test foods. Do not clear an installation containing wanted diary data.
+App labels below are Russian; calculations are in kcal and grams.
+
+1. Open **Профиль**. With calculation mode active, try saving an empty/under-18 profile.
+   Validation must explain the problem and not save the invalid values.
+2. Enter male, age 30, height 180 cm, weight 80 kg, minimum activity, maintenance goal.
+   Preview: 2136 kcal; protein 106.8 g, fat 71.2 g, carbs 267 g. Save the goals.
+3. Open **Продукты → Новый продукт**. Add `Oats test`: 200 kcal, protein 10 g,
+   fat 5 g, carbs 20 g per 100 g. Missing numbers or macro sums over 100 must be rejected.
+4. Open **Дневник → Добавить еду**. Select the food and add 50 g. Daily calories: 100.
+   Edit the portion to `37,5`: daily calories 75; protein 3.8, fat 1.9, carbs 7.5
+   after display rounding. Zero/negative portions must be rejected.
+5. Tap **Назад**, add 75 g on the previous day (150 kcal), then **Вперёд**.
+   Today's 75 kcal must stay unchanged. Choose a past day using the calendar;
+   future dates must be disabled and calendar month/day labels must stay Russian.
+6. Change the original product's name or nutrition, then delete it. Existing diary
+   entries must keep the original name and nutrition; adding that deleted food is unavailable.
+7. In **Профиль**, enable **Задать КБЖУ вручную** and save 2200 kcal / 120 / 60 / 280 g.
+   Diary progress must use these goals. Disable manual mode, save the profile, and check
+   that calculated goals are used again. The profile remains available while using manual goals.
+8. Delete one diary entry and verify only that day's totals change.
+9. Fully close/reopen the app: saved profile, targets, products, entries, and dates remain.
+10. Change the system light/dark theme; verify all screens/dialogs are legible, with
+    no clipped controls. Scroll forms with the keyboard open. Test on a compact simulator too.
+
+Estimates are approximate. All writes happen locally; no network or account is needed.
+
+## Automated checks
+
+`./gradlew :shared:jvmTest` covers formula reference values and activity/goal policies,
+portion precision, invalid/edge inputs, decimal comma, persistence round-trip, historical
+snapshots, isolated days, failed writes, corrupt/future storage, concurrent changes,
+and lossless values when editing existing nutrition inputs.
+
+See ROADMAP for checks actually executed; this checklist is not a claim that every
+platform/device combination has been tested.

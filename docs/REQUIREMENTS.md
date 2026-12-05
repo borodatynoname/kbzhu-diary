@@ -30,5 +30,6 @@ weight charts, reminders, export/import, and medical or child nutrition guidance
 Profile and manual goals survive restart; food nutrition scales correctly by grams;
 entry changes immediately update the selected day's totals; other days stay unchanged;
 invalid inputs never persist; deleting a food preserves existing diary entries.
-Android and iOS build and launch, primary flows are checked, core logic is tested,
+Android and iOS build and launch (iOS Simulator is sufficient; no physical iPhone required),
+primary flows are checked, core logic is tested,
 and sources are pushed to the owner's private GitHub repository.
