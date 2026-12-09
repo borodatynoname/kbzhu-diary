@@ -1,5 +1,6 @@
 package dev.kbzhu.domain.model
 
+import dev.kbzhu.domain.validation.ProfileLimits
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -12,8 +13,8 @@ data class UserProfile(
     val goal: WeightGoal,
 ) {
     init {
-        require(age in 18..100)
-        require(heightCm.isFinite() && heightCm in 100.0..250.0)
-        require(weightKg.isFinite() && weightKg in 30.0..350.0)
+        require(age in ProfileLimits.MIN_AGE_YEARS..ProfileLimits.MAX_AGE_YEARS)
+        require(heightCm.isFinite() && heightCm in ProfileLimits.MIN_HEIGHT_CM..ProfileLimits.MAX_HEIGHT_CM)
+        require(weightKg.isFinite() && weightKg in ProfileLimits.MIN_WEIGHT_KG..ProfileLimits.MAX_WEIGHT_KG)
     }
 }

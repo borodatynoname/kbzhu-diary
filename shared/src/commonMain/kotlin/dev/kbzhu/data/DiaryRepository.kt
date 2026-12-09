@@ -3,6 +3,7 @@ package dev.kbzhu.data
 import dev.kbzhu.domain.calculation.estimateTarget
 import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.domain.model.UserProfile
+import dev.kbzhu.domain.validation.FoodLimits
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,7 +68,7 @@ data class DiaryData(
 }
 
 private fun validateName(name: String) {
-    require(name.isNotBlank() && name.length <= 80 && name == name.trim())
+    require(name.isNotBlank() && name.length <= FoodLimits.MAX_NAME_LENGTH && name == name.trim())
 }
 
 class DiaryRepository private constructor(private val storage: LocalStorage, initial: DiaryData) {

@@ -1,6 +1,7 @@
 package dev.kbzhu.ui
 
 import dev.kbzhu.domain.parseDecimal
+import dev.kbzhu.domain.validation.PortionLimits
 
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -169,13 +170,13 @@ private fun PortionDialog(entry: DiaryEntry, busy: Boolean, dismiss: () -> Unit,
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
                 NumberField(grams,{ grams = it; error = null },stringResource(Res.string.portion_grams),!busy)
-                parseDecimal(grams)?.takeIf { it > 0 && it <= 5000 }?.let { NutritionPreview(entry.per100g.portion(it)) }
+                parseDecimal(grams)?.takeIf { it > 0 && it <= PortionLimits.MAX_MASS_GRAMS }?.let { NutritionPreview(entry.per100g.portion(it)) }
                 ErrorText(error)
             }
         },
         confirmButton = { TextButton(onClick = {
             val amount = parseDecimal(grams)
-            if (amount == null || amount <= 0 || amount > 5000) error = Res.string.error_portion
+            if (amount == null || amount <= 0 || amount > PortionLimits.MAX_MASS_GRAMS) error = Res.string.error_portion
             else confirm(amount)
         },enabled = !busy) { Text(stringResource(Res.string.save)) } },
         dismissButton = { TextButton(onClick = dismiss,enabled = !busy) { Text(stringResource(Res.string.cancel)) } })

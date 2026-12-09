@@ -1,8 +1,13 @@
 package dev.kbzhu.domain.model
 
+import dev.kbzhu.domain.policy.ActivityPolicy
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class ActivityLevel(val multiplier: Double) {
-    Sedentary(1.2), Light(1.375), Moderate(1.55), High(1.725), VeryHigh(1.9),
+    Sedentary(ActivityPolicy.SEDENTARY_MULTIPLIER),
+    Light(ActivityPolicy.LIGHT_MULTIPLIER),
+    Moderate(ActivityPolicy.MODERATE_MULTIPLIER),
+    High(ActivityPolicy.HIGH_MULTIPLIER),
+    VeryHigh(ActivityPolicy.VERY_HIGH_MULTIPLIER),
 }

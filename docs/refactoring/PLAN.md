@@ -29,6 +29,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   domain/
     model/
     calculation/
+    policy/
     repository/
     usecase/
     validation/
@@ -127,7 +128,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   Готовность и проверки: существующие расчётные и эталонные тесты проходят;
   общий код компилируется для Android/iOS.
 
-- [ ] **R03 — Вынести бизнес-правила и ограничения валидации.**
+- [x] **R03 — Вынести бизнес-правила и ограничения валидации.**
   Зависимости: R02.
   Результат: именованные ограничения с единицами измерения для профиля, продуктов,
   порций и целей; понятные коэффициенты формул, активности и цели. Поведение не менять.
@@ -413,6 +414,8 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 | R01 | Выполнена, 9 декабря 2026 года | Исходная точка `f4c5c08`: 19 JVM-тестов, Android debug/Lint и компиляция Kotlin iOS Simulator прошли. Добавлены 4 неизменяемых вымышленных JSON-образца версии 1 и 4 проверки загрузки/точности/истории/обратной записи; `:shared:jvmTest` — 23 теста, 0 ошибок. Это проверка компиляции iOS, не новый запуск приложения. | Ветки `develop` и `refactoring/stage-1` созданы; develop опубликована. Локальный коммит `2d37e48`; владелец разрешил автономное выполнение этапа и коммиты. |
 
 | R02 | Выполнена, 9 декабря 2026 года | Модели разделены в `domain/model`, расчёт — в `domain/calculation`; парсер временно в отдельном `domain/DecimalParser.kt` до R04. Имена UserProfile, ActivityLevel, WeightGoal; wire-значения enum сохранены. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 23 теста, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | Отдельный коммит `separate nutrition domain models and calculations`; публикация после завершения этапа. |
+
+| R03 | Выполнена, 9 декабря 2026 года | Ограничения выделены в `domain/validation`, коэффициенты — в `domain/policy`. Domain, репозиторий и UI используют общие ограничения. Добавлены проверки границ, допусков Double, коэффициентов и соответствия текстовых подсказок. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 29 тестов, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | R02: `acc09a0`. Отдельный коммит `extract nutrition policies and validation limits`; публикация после этапа. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.
