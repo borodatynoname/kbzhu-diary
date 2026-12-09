@@ -7,6 +7,10 @@ read docs/refactoring/PLAN.md before starting or resuming. Load only relevant fi
 - Implement only the agreed MVP in docs/REQUIREMENTS.md.
 - Kotlin Multiplatform and Compose UI shared by Android/iOS; no backend or account.
 - Keep domain calculations pure in shared/commonMain and cover them in commonTest.
+- Domain models/contracts must not depend on serialization, data, UI or platform APIs.
+  Keep versioned DTOs/mappings in data; preserve frozen v1 fixtures when changing storage.
+- Load storage asynchronously through the domain loader contract. Keep atomic write and
+  state publication consistent under cancellation; do not expose raw exception text in UI.
 - Use the version catalog, stable compatible dependencies, and Gradle Wrapper.
 - Use constructor injection; avoid unnecessary modules, frameworks, and abstractions.
 - UI, the root README, and docs/refactoring/PLAN.md are Russian; source code, other technical documentation, and commit messages are English.

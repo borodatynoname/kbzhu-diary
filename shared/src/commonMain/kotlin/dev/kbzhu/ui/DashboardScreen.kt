@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.kbzhu.data.DiaryData
+import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.presentation.formatting.formatCalories
 import dev.kbzhu.presentation.formatting.formatGrams
@@ -23,7 +23,7 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun DashboardScreen(data: DiaryData, today: LocalDate, openProfile: () -> Unit, openDiary: () -> Unit, openAdd: () -> Unit) {
+internal fun DashboardScreen(data: DiarySnapshot, today: LocalDate, openProfile: () -> Unit, openDiary: () -> Unit, openAdd: () -> Unit) {
     val total = data.totalsOn(today)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item { ScreenHeading(stringResource(Res.string.today), dateLabel(today)) }

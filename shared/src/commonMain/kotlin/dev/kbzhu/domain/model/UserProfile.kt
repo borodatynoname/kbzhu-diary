@@ -1,9 +1,7 @@
 package dev.kbzhu.domain.model
 
 import dev.kbzhu.domain.validation.ProfileLimits
-import kotlinx.serialization.Serializable
 
-@Serializable
 data class UserProfile(
     val age: Int,
     val sex: Sex,

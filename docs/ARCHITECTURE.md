@@ -15,13 +15,13 @@ screens. Simple screen state and constructor injection avoid navigation/DI frame
 
 ## Architectural scope
 
-This MVP uses a small layered structure, not strict Clean Architecture. The dependency
-flow is `ui -> data -> domain`; domain has no Compose or platform-storage imports,
-but its models still carry serialization annotations until the planned DTO boundary.
-Screens currently invoke the concrete repository and consume its StateFlow.
-The persisted food/entry models live in data. There is no domain repository interface,
-use-case layer, or per-screen ViewModel. These are deliberate limits of the current
-implementation, not a claim that full Clean Architecture has been implemented.
+This MVP is being refactored incrementally. Domain owns pure business models and
+repository/loading contracts. Data implements those contracts and owns serialization,
+file-format versioning and platform persistence. The dependency direction is
+`ui -> domain <- data`; platform entry points construct the current graph manually.
+Screens consume StateFlow and invoke the domain repository interface directly until
+the planned use-case/ViewModel migration. There is no Koin container or per-screen
+ViewModel yet; these are later stages rather than completed work.
 
 The `jvm` target runs shared tests; its source set supplies the calendar locale needed
 to compile the shared UI. The Android/iOS source sets contain real platform adapters.
@@ -39,8 +39,8 @@ The stage-1 changes retain the current repository/UI architecture while clarifyi
 - `presentation/input`: unsigned decimal text parsing with comma/dot support.
 - `presentation/formatting`: calorie/gram display and lossless editable-number formatting.
 
-Screens remain under `ui` until their later ViewModel/stateless migration. Storage DTOs,
-repository contracts, use cases, and DI are subsequent tasks, not completed stage-1 work.
+Screens remain under `ui` until their later ViewModel/stateless migration. Use cases
+and DI remain subsequent tasks. Stage 2 introduces the storage/repository boundary below.
 Model type names changed without changing version-1 JSON field names or enum values.
 Frozen fictional JSON documents in `Version1DiaryFixtures` cover old defaults, profiles,
 manual precision, historical snapshots, and round-trip behavior independently of fixture generation.
@@ -63,13 +63,45 @@ Test fixtures and expected UI labels intentionally remain literals in tests.
 See the official [Compose resources guide](https://kotlinlang.org/docs/multiplatform/compose-multiplatform-resources-usage.html)
 and [Android KMP resource setup](https://developer.android.com/kotlin/multiplatform/plugin).
 
-## Data and state
-Immutable serializable models, pure calculation/validation functions, one repository
-publishing StateFlow, and a small Compose root. Writes are serialized by a Mutex and
-run off the UI thread; publish only after persistence succeeds. Local versioned JSON
-is sufficient for a small personal diary. Both platforms use an atomic file replacement in private application storage. A damaged/unsupported file is never
-silently overwritten. SQL storage can replace the adapter if real usage warrants it.
-Diary records snapshot food data. IDs are generated independently of list positions.
+## Storage and repository boundary (stage 2)
+
+- `domain/model`: Food, DiaryEntry and DiarySnapshot join the nutrition/profile models.
+  DiaryEntry uses LocalDate; no domain model imports serialization or platform APIs.
+  Historical entries retain independent copies of food names/nutrition.
+- `domain/repository/DiaryRepository`: an already loaded StateFlow and suspend mutations.
+  saveFood returns the committed Food/ID; addEntry and updatePortion return DiaryEntry.
+  The UI uses returned identity instead of comparing collections.
+- `domain/repository/DiaryRepositoryLoader`: explicit asynchronous load/retry. No file
+  access occurs in constructors. A failed load never produces an editable empty diary.
+- `data/dto`: version-one wire types and schema metadata. `data/mapper` explicitly maps
+  dates and enum strings. `data/local/JsonDiaryCodec` keeps defaults/unknown-field policy
+  compatible with existing JSON. The version header is checked before decoding its body.
+- `data/repository/LocalDiaryRepository`: JSON persistence and serialized mutations.
+  The worker dispatcher is constructor-injected by the loader, defaulting to Default;
+  platform adapters use IO. One loaded repository is the intended owner of a diary file;
+  its mutex does not provide synchronization between independent instances/processes.
+  Application graph lifetime is addressed in the later DI/lifecycle stage.
+- Android uses a synced temporary file plus atomic move; iOS uses Foundation atomic
+  replacement in private application storage. Neither adapter performs file reads/writes
+  during construction. Small local versioned JSON remains sufficient for this MVP.
+
+A mutation validates and encodes the next snapshot while holding the mutex. It checks
+cancellation before starting persistence. Only write + StateFlow publication run inside
+`withContext(NonCancellable)`; cancellation is checked again afterward. This prevents
+an atomic write from leaving disk newer than the observable state when its caller is
+cancelled. Cancellation while queued prevents a write. Once commit starts, cancellation
+can still leave a committed change: callers must observe/reload before retrying instead
+of assuming cancellation rolled it back. CancellationException is never mapped to a
+repository error. The narrow section follows the coroutine rules for
+[NonCancellable](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/-non-cancellable/)
+and [withContext](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines/with-context.html).
+
+ReadFailure, CorruptStorage, UnsupportedVersion, WriteFailure, InvalidInput and NotFound
+are explicit domain failure categories. Presentation maps them to Russian resource IDs;
+raw exception messages/causes never become UI text. Failed writes preserve both the
+previous snapshot and document; corrupt/unsupported files are never silently replaced.
+No database migration, new schema, use cases, ViewModels or DI framework are introduced
+in this stage.
 
 ## Toolchain
 Verified against published Maven metadata and official documentation on 2026-12-05:

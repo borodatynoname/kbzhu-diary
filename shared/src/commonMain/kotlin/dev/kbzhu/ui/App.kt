@@ -17,8 +17,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.data.DiaryRepository
-import dev.kbzhu.data.LocalStorage
+import dev.kbzhu.domain.repository.DiaryRepository
+import dev.kbzhu.domain.repository.DiaryRepositoryException
+import dev.kbzhu.presentation.error.messageResource
+import org.jetbrains.compose.resources.StringResource
+import dev.kbzhu.domain.repository.DiaryRepositoryLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -29,24 +32,25 @@ import kotlin.time.Clock
 typealias SaveAction = (suspend () -> Unit, () -> Unit) -> Unit
 
 @Composable
-fun App(storage: LocalStorage) {
+fun App(loader: DiaryRepositoryLoader) {
     DiaryTheme {
-        var repository by remember(storage) { mutableStateOf<DiaryRepository?>(null) }
-        var loadFailed by remember { mutableStateOf(false) }
+        var repository by remember(loader) { mutableStateOf<DiaryRepository?>(null) }
+        var loadError by remember(loader) { mutableStateOf<StringResource?>(null) }
         var retry by remember { mutableIntStateOf(0) }
-        LaunchedEffect(storage, retry) {
-            loadFailed = false
-            try { repository = DiaryRepository.open(storage) }
+        LaunchedEffect(loader, retry) {
+            loadError = null
+            try { repository = loader.load() }
             catch (e: CancellationException) { throw e }
-            catch (_: Exception) { loadFailed = true }
+            catch (e: DiaryRepositoryException) { loadError = e.messageResource() }
+            catch (_: Exception) { loadError = Res.string.load_error_hint }
         }
         val repo = repository
         Surface(Modifier.fillMaxSize()) {
             when {
                 repo != null -> DiaryApp(repo)
-                loadFailed -> Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                loadError != null -> Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(Res.string.load_error_title), style = MaterialTheme.typography.headlineSmall)
-                    Text(stringResource(Res.string.load_error_hint))
+                    Text(stringResource(requireNotNull(loadError)))
                     Button(onClick = { retry++ }) { Text(stringResource(Res.string.retry)) }
                 }
                 else -> Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
@@ -88,6 +92,9 @@ private fun DiaryApp(repo: DiaryRepository) {
                     success()
                 }
                 catch (e: CancellationException) { throw e }
+                catch (e: DiaryRepositoryException) {
+                    snackbar.showSnackbar(getString(e.messageResource()))
+                }
                 catch (_: Exception) {
                     snackbar.showSnackbar(getString(Res.string.save_error))
                 } finally { busy = false }

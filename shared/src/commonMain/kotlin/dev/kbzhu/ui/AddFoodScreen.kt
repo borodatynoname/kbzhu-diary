@@ -12,7 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.data.*
+import dev.kbzhu.domain.repository.DiaryRepository
+import dev.kbzhu.domain.model.DiarySnapshot
+import dev.kbzhu.domain.model.Food
 import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.domain.validation.FoodLimits
 import dev.kbzhu.domain.validation.PortionLimits
@@ -26,7 +28,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun AddFoodScreen(data: DiaryData, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
+internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
     var mode by rememberSaveable { mutableIntStateOf(if (data.foods.isEmpty()) 1 else 0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf(formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS)) }
@@ -56,9 +58,9 @@ internal fun AddFoodScreen(data: DiaryData, repo: DiaryRepository, date: LocalDa
                     ErrorText(draft.error)
                     Button(onClick = {
                         draft.validated()?.let { (name,nutrition) ->
-                            val previousIds = data.foods.map { it.id }.toSet()
-                            save({ repo.saveFood(name = name,nutrition = nutrition) }, {
-                                selectedId = repo.data.value.foods.firstOrNull { it.id !in previousIds }?.id
+                            var savedFoodId: String? = null
+                            save({ savedFoodId = repo.saveFood(name = name,nutrition = nutrition).id }, {
+                                selectedId = savedFoodId
                                 grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS); draft = FoodDraft(); mode = 0
                             })
                         }
