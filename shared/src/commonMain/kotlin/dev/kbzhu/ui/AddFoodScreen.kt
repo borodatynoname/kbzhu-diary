@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.kbzhu.domain.usecase.CalculatePortionNutritionUseCase
 import dev.kbzhu.domain.usecase.AddDiaryEntryUseCase
 import dev.kbzhu.domain.usecase.SaveFoodUseCase
 import dev.kbzhu.domain.usecase.DeleteFoodUseCase
@@ -32,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
+    val calculatePortion = remember { CalculatePortionNutritionUseCase() }
     val addEntry = remember(repo) { AddDiaryEntryUseCase(repo) }
     val saveFood = remember(repo) { SaveFoodUseCase(repo) }
     val deleteFood = remember(repo) { DeleteFoodUseCase(repo) }
@@ -85,7 +87,7 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
                     }
                     TextButton(onClick = { selectedId = null; error = null },enabled = !busy) { Text(stringResource(Res.string.choose_other_food)) }
                     NumberField(grams,{ grams = it; error = null },stringResource(Res.string.portion_grams),!busy)
-                    parseDecimalInput(grams)?.takeIf { it > 0 && it <= PortionLimits.MAX_MASS_GRAMS }?.let { NutritionPreview(selected.per100g.portion(it)) }
+                    parseDecimalInput(grams)?.takeIf { it > 0 && it <= PortionLimits.MAX_MASS_GRAMS }?.let { NutritionPreview(calculatePortion(selected.per100g, it)) }
                     ErrorText(error)
                     Button(onClick = {
                         val amount = parseDecimalInput(grams)

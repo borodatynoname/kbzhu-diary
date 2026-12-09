@@ -9,7 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.domain.repository.DiaryRepository
 import dev.kbzhu.domain.model.DiarySnapshot
-import dev.kbzhu.domain.calculation.estimateTarget
+import dev.kbzhu.domain.usecase.CalculateDailyNutritionUseCase
+import dev.kbzhu.domain.usecase.SaveNutritionGoalsUseCase
 import dev.kbzhu.domain.model.ActivityLevel
 import dev.kbzhu.domain.model.Sex
 import dev.kbzhu.domain.model.UserProfile
@@ -24,6 +25,8 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ProfileScreen(data: DiarySnapshot, repo: DiaryRepository, busy: Boolean, save: SaveAction) {
+    val calculateDailyNutrition = remember { CalculateDailyNutritionUseCase() }
+    val saveGoals = remember(repo) { SaveNutritionGoalsUseCase(repo) }
     val profile = data.profile
     var age by remember(profile) { mutableStateOf(profile?.age?.toString().orEmpty()) }
     var height by remember(profile) { mutableStateOf(profile?.heightCm?.let(::formatEditableNumber).orEmpty()) }
@@ -49,7 +52,7 @@ internal fun ProfileScreen(data: DiarySnapshot, repo: DiaryRepository, busy: Boo
         UserProfile(age.trim().toInt(), sex, parseDecimalInput(height) ?: error("height"),
             parseDecimalInput(weight) ?: error("weight"), activity, goal)
     }.getOrNull()
-    val estimate = parsedProfile?.let { runCatching { estimateTarget(it) }.getOrNull() }
+    val estimate = parsedProfile?.let { runCatching { calculateDailyNutrition(it) }.getOrNull() }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement = Arrangement.spacedBy(18.dp)) {
         ScreenHeading(stringResource(Res.string.profile), stringResource(Res.string.profile_subtitle))
         AppCard {
@@ -102,7 +105,7 @@ internal fun ProfileScreen(data: DiarySnapshot, repo: DiaryRepository, busy: Boo
                 !manual && estimate == null -> error = Res.string.error_estimated_target
                 else -> {
                     error = null
-                    save({ repo.saveGoals(if (manual) data.profile else parsedProfile,target) },{ saved = true })
+                    save({ saveGoals(if (manual) data.profile else parsedProfile,target) },{ saved = true })
                 }
             }
         },enabled = !busy,modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(Res.string.save_goals)) }
