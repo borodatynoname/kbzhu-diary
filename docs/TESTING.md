@@ -3,22 +3,24 @@
 Run this on Android and iOS Simulator separately. Start with a new installation or use
 uniquely named test foods. Do not clear an installation containing wanted diary data.
 App labels below are Russian; calculations are in kcal and grams.
+Home always shows today; Diary uses its selected date. Adding a product first saves it
+to the reusable library; adding a portion then creates a diary entry.
 
 1. Open **Профиль**. With calculation mode active, try saving an empty/under-18 profile.
    Validation must explain the problem and not save the invalid values.
 2. Enter male, age 30, height 180 cm, weight 80 kg, minimum activity, maintenance goal.
    Preview: 2136 kcal; protein 106.8 g, fat 71.2 g, carbs 267 g. Save the goals.
-3. Open **Продукты → Новый продукт**. Add `Oats test`: 200 kcal, protein 10 g,
+3. Tap **Добавить еду (+) → Новый продукт**. Add `Oats test`: 200 kcal, protein 10 g,
    fat 5 g, carbs 20 g per 100 g. Missing numbers or macro sums over 100 must be rejected.
-4. Open **Дневник → Добавить еду**. Select the food and add 50 g. Daily calories: 100.
+4. Open **Дневник → Добавить еду (+) → Мои продукты**. Select the food and add 50 g. Daily calories: 100.
    Edit the portion to `37,5`: daily calories 75; protein 3.8, fat 1.9, carbs 7.5
    after display rounding. Zero/negative portions must be rejected.
-5. Tap **Назад**, add 75 g on the previous day (150 kcal), then **Вперёд**.
+5. Select yesterday in the week strip, add 75 g (150 kcal), then select today.
    Today's 75 kcal must stay unchanged. Choose a past day using the calendar;
    future dates must be disabled and calendar month/day labels must stay Russian.
-6. Change the original product's name or nutrition, then delete it. Existing diary
+6. Under **Добавить еду → Мои продукты**, change the original product's name or nutrition, then delete it. Existing diary
    entries must keep the original name and nutrition; adding that deleted food is unavailable.
-7. In **Профиль**, enable **Задать КБЖУ вручную** and save 2200 kcal / 120 / 60 / 280 g.
+7. In **Профиль**, enable **Свои цели КБЖУ** and save 2200 kcal / 120 / 60 / 280 g.
    Diary progress must use these goals. Disable manual mode, save the profile, and check
    that calculated goals are used again. The profile remains available while using manual goals.
 8. Delete one diary entry and verify only that day's totals change.
@@ -37,3 +39,22 @@ and lossless values when editing existing nutrition inputs.
 
 See ROADMAP for checks actually executed; this checklist is not a claim that every
 platform/device combination has been tested.
+
+## iOS UI automation
+
+The shared Xcode scheme includes `iosAppUITests`. Use a **fresh disposable iPhone simulator**:
+the flow creates test foods, goals, and diary records and expects an empty initial installation.
+Never uninstall an app containing wanted records to prepare this test. Create a separate
+simulator in Xcode's device manager instead. Substitute its UUID below:
+
+```sh
+xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
+  -configuration Debug -destination 'platform=iOS Simulator,id=QA_SIMULATOR_UUID' \
+  -derivedDataPath /private/tmp/kbzhu-ui-tests \
+  CODE_SIGNING_ALLOWED=NO test
+```
+
+This XCTest target drives the real shared Compose UI. It is separate from JVM business tests.
+It checks profile entry, keyboard dismissal, food/portion creation, history, relaunch,
+manual goals, portion editing, and the calorie progress display. Results and screenshots
+are available in Xcode's test report. See ROADMAP for actual pass/failure status.

@@ -62,11 +62,21 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
+## Screens
+
+- **Главная**: today's calories, target ring, three macro cards, and recent entries.
+- **Дневник**: Russian week strip/calendar, daily entries, portion editing/deletion.
+- **Добавить еду (+)**: reusable food library, new food per 100 g, then portion preview/save.
+- **Профиль**: grouped profile, activity and weight goal, or manual nutrition targets.
+
+The visual rules and reference scope are in [design notes](docs/DESIGN.md).
+
 ## Test and explore
 
 Start with [the short manual checklist](docs/TESTING.md). Common business and repository
 tests run with `./gradlew :shared:jvmTest`, without Xcode. Their reports are under
-`reports/tests/jvmTest/` in the printed shared build directory. An iOS target can compile independently with
+`reports/tests/jvmTest/` in the printed shared build directory. The Xcode scheme also includes an end-to-end UI test for a fresh disposable simulator;
+see [test instructions](docs/TESTING.md#ios-ui-automation). An iOS target can compile independently with
 `./gradlew :shared:compileKotlinIosSimulatorArm64`; this does not link or launch the app.
 
 Profile and diary are private local JSON files. Android cloud backup/device transfer is

@@ -33,3 +33,8 @@ invalid inputs never persist; deleting a food preserves existing diary entries.
 Android and iOS build and launch (iOS Simulator is sufficient; no physical iPhone required),
 primary flows are checked, core logic is tested,
 and sources are pushed to the owner's private GitHub repository.
+
+## Approved UI revision (2026-12-05)
+Home, Diary and Profile are the main destinations; adding food is a fourth full-screen
+route, with the reusable food library inside it. Visual and interaction rules live in
+[DESIGN.md](DESIGN.md). Existing local data and all MVP operations must remain compatible.

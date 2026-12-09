@@ -1,6 +1,27 @@
 # Roadmap
 
-## Current stage: MVP implementation published; optional owner iOS review
+## Current stage: reference-inspired UI redesign
+
+- [x] Locate relocated checkout: /Users/kirillbalobaev/AndroidStudioProjects/KMP PET PROJECT.
+- [x] Preserve Android Studio changes in gradle.properties and gradle/gradle-daemon-jvm.properties; exclude them from redesign commits.
+- [x] Shared palette/type/cards/inputs/icons and Monday-first date labels; owner approved commit message.
+- [x] Commit/push 4b4e1df: feat: add shared nutrition design system.
+- [x] Implement Home, week-strip Diary, full-screen Add/library, grouped Profile and system back handling.
+- [x] Final Android debug build, zero-issue Lint, and 17 common JVM tests passed.
+- [x] iOS Simulator build and XCTest UI flow passed on iPhone 17 / iOS 27.2.
+- [x] Isolated Android flow checks: profile validation/save, product creation/edit/delete, exact 37.5 g portion, 75 kcal total, manual goals, 684 g edit / 72% progress, past-day isolation, future-date rejection, snapshot preservation, entry deletion, process restart, and Back navigation.
+- [x] Android light/dark screenshots inspected at normal and compact 360×640 dp size; display overrides restored.
+- [x] iOS XCTest: profile 2136 kcal, food creation, 37.5 g / 75 kcal, past-week navigation, relaunch, manual 1900 kcal goals, portion edit to 684 g / 1368 kcal / 72%; keyboard dismissal checked. One end-to-end test passed with zero failures.
+- [x] iOS final Home light/dark screenshots inspected; system appearance restored to light.
+- [ ] Owner approves screen/navigation and documentation commit messages; then publish.
+
+The checks below describe the earlier MVP and are retained as a historical baseline.
+Current redesign results are listed above. iOS UI testing now uses XCTest because native
+window automation is unavailable. Initial test taps raced Compose scrolling; the helper
+now waits for scrolling and checks that controls are above the keyboard. No production
+reset hooks or fixture data were added.
+
+## Previous MVP baseline
 
 - [x] Interview, agreed compact MVP, stable toolchain verification.
 - [x] KMP/shared UI structure, Gradle Wrapper, Android launcher, Xcode host/scheme.
@@ -69,6 +90,9 @@ An Android emulator was launched without wiping existing AVD data; only this app
 fixtures were added. Display-size/density overrides and temporary dark theme were reset;
 the test emulator was closed. Temporary scripts/screenshots/logs are outside the repository.
 Repeated generated ` 2` files broke builds in the checkout. Artifacts now live under
-Gradle User Home in a checkout-specific directory (`./gradlew printBuildPaths`). The current
-checkout key is 73cf9221. Old ignored in-repo build folders are no longer used.
-Current iOS DerivedData for QA: /private/tmp/kbzhu-ios-build.
+Gradle User Home in a checkout-specific directory (`./gradlew printBuildPaths`). The relocated
+checkout key is f774a824. Old ignored in-repo build folders are no longer used.
+Current redesign iOS DerivedData: /private/tmp/kbzhu-redesign-ios.
+Passing UI result bundle: /private/tmp/kbzhu-redesign-ui-tests-4.xcresult.
+Redesign fixtures use separate disposable QA devices (Android Kbzhu_Redesign_QA,
+iOS KBZHU Redesign QA); existing user simulator data was not cleared.
