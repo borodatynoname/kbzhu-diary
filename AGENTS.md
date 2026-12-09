@@ -13,6 +13,9 @@ read docs/refactoring/PLAN.md before starting or resuming. Load only relevant fi
   state publication consistent under cancellation; do not expose raw exception text in UI.
 - Use the version catalog, stable compatible dependencies, and Gradle Wrapper.
 - Use constructor injection; avoid unnecessary modules, frameworks, and abstractions.
+- Route application commands and calculation previews through domain use cases. Keep
+  use cases independent of data/UI/DI, without hidden scopes or automatic write retries;
+  observation subscriptions belong to their consumers.
 - UI, the root README, and docs/refactoring/PLAN.md are Russian; source code, other technical documentation, and commit messages are English.
 - Do not log personal data or commit credentials, local configuration, or build outputs.
 

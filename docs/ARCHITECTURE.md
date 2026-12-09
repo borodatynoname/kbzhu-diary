@@ -19,9 +19,10 @@ This MVP is being refactored incrementally. Domain owns pure business models and
 repository/loading contracts. Data implements those contracts and owns serialization,
 file-format versioning and platform persistence. The dependency direction is
 `ui -> domain <- data`; platform entry points construct the current graph manually.
-Screens consume StateFlow and invoke the domain repository interface directly until
-the planned use-case/ViewModel migration. There is no Koin container or per-screen
-ViewModel yet; these are later stages rather than completed work.
+The application loads/observes through use cases; screens invoke use cases for mutations
+and calculation previews. They still accept the domain repository to construct their
+use cases with remember until the later DI/ViewModel migration. There is no Koin
+container or per-screen ViewModel yet.
 
 The `jvm` target runs shared tests; its source set supplies the calendar locale needed
 to compile the shared UI. The Android/iOS source sets contain real platform adapters.
@@ -39,8 +40,8 @@ The stage-1 changes retain the current repository/UI architecture while clarifyi
 - `presentation/input`: unsigned decimal text parsing with comma/dot support.
 - `presentation/formatting`: calorie/gram display and lossless editable-number formatting.
 
-Screens remain under `ui` until their later ViewModel/stateless migration. Use cases
-and DI remain subsequent tasks. Stage 2 introduces the storage/repository boundary below.
+Screens remain under `ui` until their later ViewModel/stateless migration. DI remains
+a subsequent task. Stages 2 and 3 introduce the boundaries below.
 Model type names changed without changing version-1 JSON field names or enum values.
 Frozen fictional JSON documents in `Version1DiaryFixtures` cover old defaults, profiles,
 manual precision, historical snapshots, and round-trip behavior independently of fixture generation.
@@ -100,8 +101,43 @@ ReadFailure, CorruptStorage, UnsupportedVersion, WriteFailure, InvalidInput and 
 are explicit domain failure categories. Presentation maps them to Russian resource IDs;
 raw exception messages/causes never become UI text. Failed writes preserve both the
 previous snapshot and document; corrupt/unsupported files are never silently replaced.
-No database migration, new schema, use cases, ViewModels or DI framework are introduced
-in this stage.
+Stage 2 introduced no database migration or new schema; stage 3 adds the use cases below.
+
+## Application use cases (stage 3)
+
+`domain/usecase` exposes individual constructor-injected operations rather than a generic
+base UseCase abstraction. It has no dependency on data, Compose, resource IDs, dispatchers
+or a DI container.
+
+- LoadDiaryUseCase performs explicit asynchronous initialization/retry through the loader.
+  App retains the successful repository while mounted; observation never reloads storage.
+- ObserveDiaryUseCase exposes the loaded StateFlow. ObserveFoodsUseCase projects distinct
+  food lists; ObserveDiaryDayUseCase combines the consumer's selected-date flow with diary
+  snapshots into DiaryDay (date, entries, precise total, current target). Unrelated changes
+  do not emit duplicate projections. These operations create no scope or eager subscription;
+  collectors own their lifetime. The food/day projections are ready for later ViewModels;
+  current UI still derives its display from the single observed snapshot.
+- SaveFoodUseCase trims/validates input and returns the committed Food/ID; DeleteFoodUseCase
+  removes the reusable food without changing entry snapshots. Creation and adding a portion
+  remain separate operations.
+- AddDiaryEntryUseCase, UpdateDiaryPortionUseCase and DeleteDiaryEntryUseCase express diary
+  commands with stable identities, explicit dates/gram values, and common portion validation.
+- CalculateDailyNutritionUseCase and CalculatePortionNutritionUseCase call the existing pure
+  algorithms without rounding. SaveNutritionGoalsUseCase validates calculated/manual goals;
+  callers supply the saved profile while choosing manual goals so it remains available for
+  switching back. Manual kcal remain independent of macro-derived 4/9/4 energy.
+
+Commands validate before invoking persistence; repository validation remains a defensive
+boundary for loaded/committed snapshots. Command validation maps to InvalidInput; pure
+preview calculations retain IllegalArgumentException. Use cases never translate errors to
+UI text, swallow cancellation, launch jobs, or automatically retry a write. In particular,
+a failed portion can be retried with the returned food identity without creating another
+food. Cancellation during commit retains the repository semantics described above;
+observe/reload committed state before deciding to retry creation.
+
+Manual wiring in App/screens is the current implementation, not a DI framework or
+stateless-screen migration. Graph lifetime and lifecycle-aware collection remain tasks
+R13–R25. No new dependencies or storage-format changes were needed for stage 3.
 
 ## Toolchain
 Verified against published Maven metadata and official documentation on 2026-12-05:
