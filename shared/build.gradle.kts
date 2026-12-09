@@ -11,6 +11,7 @@ plugins {
 kotlin {
     android {
         namespace = "dev.kbzhu.shared"
+        androidResources { enable = true }
         compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 26
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -27,6 +28,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(compose.runtime)
+            implementation(compose.components.resources)
             implementation(libs.navigationevent.compose)
             implementation(compose.foundation)
             implementation(libs.compose.material3)
@@ -40,4 +42,8 @@ kotlin {
             implementation(libs.coroutines.test)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "dev.kbzhu.resources"
 }

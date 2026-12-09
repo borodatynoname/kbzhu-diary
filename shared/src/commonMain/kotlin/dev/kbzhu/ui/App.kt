@@ -1,7 +1,10 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,9 +45,9 @@ fun App(storage: LocalStorage) {
             when {
                 repo != null -> DiaryApp(repo)
                 loadFailed -> Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Не удалось открыть дневник", style = MaterialTheme.typography.headlineSmall)
-                    Text("Данные сохранены без изменений. Проверьте свободное место и повторите попытку. Если ошибка сохраняется, не удаляйте приложение: это может удалить данные.")
-                    Button(onClick = { retry++ }) { Text("Повторить") }
+                    Text(stringResource(Res.string.load_error_title), style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(Res.string.load_error_hint))
+                    Button(onClick = { retry++ }) { Text(stringResource(Res.string.retry)) }
                 }
                 else -> Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     CircularProgressIndicator()
@@ -86,7 +89,7 @@ private fun DiaryApp(repo: DiaryRepository) {
                 }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) {
-                    snackbar.showSnackbar("Не удалось сохранить. Проверьте свободное место и повторите попытку.")
+                    snackbar.showSnackbar(getString(Res.string.save_error))
                 } finally { busy = false }
             }
         }
@@ -111,11 +114,11 @@ private fun DiaryApp(repo: DiaryRepository) {
                 onClick = { if (!busy) { if (page == 0) selectedDate = today; adding = true } },
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = MaterialTheme.shapes.large,
-            ) { LineIcon(AppIcon.Plus, "Добавить еду", Modifier.size(28.dp)) }
+            ) { LineIcon(AppIcon.Plus, stringResource(Res.string.add_food), Modifier.size(28.dp)) }
         },
         bottomBar = {
             if (!adding) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                listOf("Главная" to AppIcon.Home, "Дневник" to AppIcon.Journal, "Профиль" to AppIcon.Profile).forEachIndexed { index, item ->
+                listOf(stringResource(Res.string.home) to AppIcon.Home, stringResource(Res.string.diary) to AppIcon.Journal, stringResource(Res.string.profile) to AppIcon.Profile).forEachIndexed { index, item ->
                     NavigationBarItem(selected = page == index, onClick = { if (!busy) page = index },
                         icon = { LineIcon(item.second) }, label = { Text(item.first) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,

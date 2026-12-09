@@ -1,5 +1,9 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,36 +36,36 @@ internal fun DiaryScreen(
     val entries = data.entriesOn(date)
     val total = data.totalsOn(date)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { ScreenHeading("Дневник питания", if (date == today) "Сегодня · ${dateLabel(date)}" else dateLabel(date)) }
+        item { ScreenHeading(stringResource(Res.string.diary_title), if (date == today) stringResource(Res.string.today_date, dateLabel(date)) else dateLabel(date)) }
         item { WeekCalendar(data, date, today, selectDate, { datePicker = true }, busy) }
         item {
             AppCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("${energy(total.calories)} ккал", style = MaterialTheme.typography.headlineMedium)
-                    data.target?.let { Text("из ${energy(it.calories)}", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Text(stringResource(Res.string.calories_amount, energy(total.calories)), style = MaterialTheme.typography.headlineMedium)
+                    data.target?.let { Text(stringResource(Res.string.target_calories, energy(it.calories)), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 data.target?.let { target ->
                     LinearProgressIndicator(progress = { (total.calories / target.calories).toFloat().coerceIn(0f,1f) },
                         modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, gapSize = 0.dp, drawStopIndicator = {})
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Б ${number(total.protein)} г", style = MaterialTheme.typography.labelLarge, color = macroColor(ProteinColor))
-                    Text("Ж ${number(total.fat)} г", style = MaterialTheme.typography.labelLarge, color = macroColor(FatColor))
-                    Text("У ${number(total.carbs)} г", style = MaterialTheme.typography.labelLarge, color = macroColor(CarbsColor))
+                    Text(stringResource(Res.string.protein_amount, number(total.protein)), style = MaterialTheme.typography.labelLarge, color = macroColor(ProteinColor))
+                    Text(stringResource(Res.string.fat_amount, number(total.fat)), style = MaterialTheme.typography.labelLarge, color = macroColor(FatColor))
+                    Text(stringResource(Res.string.carbs_amount, number(total.carbs)), style = MaterialTheme.typography.labelLarge, color = macroColor(CarbsColor))
                 }
             }
         }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Записи за день", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(Res.string.entries_for_day), style = MaterialTheme.typography.titleLarge)
                 Text("${entries.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (entries.isEmpty()) item {
             AppCard {
-                Text("Пока ничего не добавлено", style = MaterialTheme.typography.titleMedium)
-                Text("Выберите продукт из своего списка или создайте новый.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = openAdd, enabled = !busy) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(6.dp)); Text("Добавить еду") }
+                Text(stringResource(Res.string.entries_empty), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.entries_empty_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = openAdd, enabled = !busy) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.add_food)) }
             }
         }
         items(entries, key = { it.id }) { entry ->
@@ -70,17 +74,17 @@ internal fun DiaryScreen(
                     FoodEmblem()
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
-                        Text("${number(entry.grams)} г", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.grams_amount, number(entry.grams)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(energy(entry.nutrition.calories), style = MaterialTheme.typography.titleLarge)
-                        Text("ккал", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(Res.string.unit_kcal), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("Б ${number(entry.nutrition.protein)} · Ж ${number(entry.nutrition.fat)} · У ${number(entry.nutrition.carbs)} г", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.macro_summary, number(entry.nutrition.protein), number(entry.nutrition.fat), number(entry.nutrition.carbs)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row {
-                    TextButton(onClick = { editing = entry }, enabled = !busy) { Text("Изменить порцию") }
-                    TextButton(onClick = { deleting = entry }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text("Удалить") }
+                    TextButton(onClick = { editing = entry }, enabled = !busy) { Text(stringResource(Res.string.edit_portion)) }
+                    TextButton(onClick = { deleting = entry }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
                 }
             }
         }
@@ -90,7 +94,7 @@ internal fun DiaryScreen(
         PortionDialog(entry, busy, { editing = null }) { grams -> save({ repo.updatePortion(entry.id, grams) }, { editing = null }) }
     }
     deleting?.let { entry ->
-        ConfirmDelete("Удалить запись?", "${entry.foodName}, ${number(entry.grams)} г. Итоги дня будут пересчитаны.", busy,
+        ConfirmDelete(stringResource(Res.string.delete_entry_title), stringResource(Res.string.delete_entry_message, entry.foodName, number(entry.grams)), busy,
             { deleting = null }, { save({ repo.deleteEntry(entry.id) }, { deleting = null }) })
     }
 }
@@ -100,22 +104,23 @@ private fun WeekCalendar(data: DiaryData, date: LocalDate, today: LocalDate, sel
     val start = weekStart(date)
     AppCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { selectDate(date.minus(7,DateTimeUnit.DAY)) }, enabled = !busy) { LineIcon(AppIcon.Back, "Предыдущая неделя") }
+            IconButton(onClick = { selectDate(date.minus(7,DateTimeUnit.DAY)) }, enabled = !busy) { LineIcon(AppIcon.Back, stringResource(Res.string.previous_week)) }
             TextButton(onClick = openCalendar, enabled = !busy, modifier = Modifier.weight(1f)) {
                 Text(monthLabel(date), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.width(7.dp)); LineIcon(AppIcon.Calendar, modifier = Modifier.size(19.dp))
             }
-            IconButton(onClick = { selectDate(minOf(date.plus(7,DateTimeUnit.DAY),today)) }, enabled = start.plus(7,DateTimeUnit.DAY) <= today && !busy) { LineIcon(AppIcon.Next, "Следующая неделя") }
+            IconButton(onClick = { selectDate(minOf(date.plus(7,DateTimeUnit.DAY),today)) }, enabled = start.plus(7,DateTimeUnit.DAY) <= today && !busy) { LineIcon(AppIcon.Next, stringResource(Res.string.next_week)) }
         }
         Row(Modifier.fillMaxWidth()) {
             repeat(7) { index ->
                 val day = start.plus(index,DateTimeUnit.DAY)
                 val selected = day == date
+                val dayDescription = dateLabel(day)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(weekdayLabels[index], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(weekdayLabels()[index], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { selectDate(day) }, enabled = day <= today && !busy,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {
-                            contentDescription = dateLabel(day)
+                            contentDescription = dayDescription
                             this.selected = selected
                             if (day > today || busy) disabled()
                         },
@@ -135,7 +140,7 @@ private fun WeekCalendar(data: DiaryData, date: LocalDate, today: LocalDate, sel
                 }
             }
         }
-        if (date != today) TextButton(onClick = { selectDate(today) }, enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Вернуться к сегодня") }
+        if (date != today) TextButton(onClick = { selectDate(today) }, enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(Res.string.return_today)) }
     }
 }
 
@@ -148,29 +153,29 @@ private fun CalendarDialog(date: LocalDate, today: LocalDate, dismiss: () -> Uni
             override fun isSelectableDate(utcTimeMillis: Long) = Instant.fromEpochMilliseconds(utcTimeMillis).toLocalDateTime(TimeZone.UTC).date <= today
         }) }
     DatePickerDialog(onDismissRequest = dismiss,
-        confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { confirm(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date) } }) { Text("Выбрать") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Отмена") } }) {
-        DatePicker(state = state, showModeToggle = false, title = { Text("Выберите день",Modifier.padding(24.dp)) })
+        confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { confirm(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date) } }) { Text(stringResource(Res.string.choose)) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(Res.string.cancel)) } }) {
+        DatePicker(state = state, showModeToggle = false, title = { Text(stringResource(Res.string.choose_day),Modifier.padding(24.dp)) })
     }
 }
 
 @Composable
 private fun PortionDialog(entry: DiaryEntry, busy: Boolean, dismiss: () -> Unit, confirm: (Double) -> Unit) {
     var grams by remember { mutableStateOf(editableNumber(entry.grams)) }
-    var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text("Изменить порцию") },
+    var error by remember { mutableStateOf<StringResource?>(null) }
+    AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text(stringResource(Res.string.edit_portion)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
-                NumberField(grams,{ grams = it; error = null },"Масса порции, г",!busy)
+                NumberField(grams,{ grams = it; error = null },stringResource(Res.string.portion_grams),!busy)
                 parseDecimal(grams)?.takeIf { it > 0 && it <= 5000 }?.let { NutritionPreview(entry.per100g.portion(it)) }
                 ErrorText(error)
             }
         },
         confirmButton = { TextButton(onClick = {
             val amount = parseDecimal(grams)
-            if (amount == null || amount <= 0 || amount > 5000) error = "Укажите массу больше 0 и не больше 5000 г."
+            if (amount == null || amount <= 0 || amount > 5000) error = Res.string.error_portion
             else confirm(amount)
-        },enabled = !busy) { Text("Сохранить") } },
-        dismissButton = { TextButton(onClick = dismiss,enabled = !busy) { Text("Отмена") } })
+        },enabled = !busy) { Text(stringResource(Res.string.save)) } },
+        dismissButton = { TextButton(onClick = dismiss,enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
 }

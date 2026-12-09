@@ -18,6 +18,7 @@ final class NutritionFlowTests: XCTestCase {
     }
 
     func testNutritionFlowAndKeyboard() {
+        XCTAssertEqual(app.label, "КБЖУ Дневник")
         tap("Профиль")
         tap("Мужской")
         fill("Возраст, лет (18–100)", "30")
@@ -25,7 +26,7 @@ final class NutritionFlowTests: XCTestCase {
         fill("Вес, кг", "80")
         tap("Сохранить цели")
         expect("Цели сохранены")
-        XCTAssertFalse(app.keyboards.firstMatch.exists, "Saving should dismiss the keyboard")
+        XCTAssertFalse(keyboardIsVisible, "The keyboard should be closed after leaving the form")
         tap("Главная")
         expect("Цель 2136 ккал")
 
@@ -79,17 +80,38 @@ final class NutritionFlowTests: XCTestCase {
     }
 
     private func reveal(_ target: XCUIElement) {
-        for _ in 0..<9 {
-            if target.exists && target.isHittable && target.frame.maxY < (app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame.minY : app.frame.maxY) { return }
+        for _ in 0..<12 {
+            // Compose layout/scroll updates can outlive XCTest's idle detection.
+            Thread.sleep(forTimeInterval: 0.6)
+            if target.exists && target.isHittable {
+                let frame = target.frame
+                let bottom = app.keyboards.firstMatch.exists
+                    ? app.keyboards.firstMatch.frame.minY : app.frame.maxY
+                if frame.minY >= 62 && frame.maxY < bottom - 8 {
+                    Thread.sleep(forTimeInterval: 0.3)
+                    if abs(target.frame.minY - frame.minY) < 1 { return }
+                    continue
+                }
+            }
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.52))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.22)))
-            // Compose scrolling continues after XCTest reports the app idle.
-            Thread.sleep(forTimeInterval: 0.6)
         }
-        XCTAssertTrue(target.exists && target.isHittable, "Missing visible control: \(target)")
+        XCTFail("Missing stable visible control: \(target)")
+    }
+
+    private var keyboardIsVisible: Bool {
+        app.keyboards.firstMatch.exists && app.keyboards.firstMatch.frame.minY < app.frame.maxY
     }
 
     private func tap(_ label: String) {
+        if keyboardIsVisible {
+            // Tap outside the form before locating a button: keyboard dismissal changes
+            // Compose layout, while XCTest may retain the keyboard's offscreen AX node.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.12)).tap()
+            let hidden = NSPredicate { _, _ in !self.keyboardIsVisible }
+            expectation(for: hidden, evaluatedWith: app)
+            waitForExpectations(timeout: 5)
+        }
         let target = element(label)
         reveal(target)
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()

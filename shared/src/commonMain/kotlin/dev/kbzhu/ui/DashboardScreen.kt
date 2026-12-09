@@ -1,5 +1,8 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -22,27 +25,27 @@ import kotlin.math.roundToInt
 internal fun DashboardScreen(data: DiaryData, today: LocalDate, openProfile: () -> Unit, openDiary: () -> Unit, openAdd: () -> Unit) {
     val total = data.totalsOn(today)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        item { ScreenHeading("Сегодня", dateLabel(today)) }
+        item { ScreenHeading(stringResource(Res.string.today), dateLabel(today)) }
         item { CalorieCard(total.calories, data.target?.calories, openProfile) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                MacroTile("Белки", total.protein, data.target?.protein, ProteinColor, Modifier.weight(1f).fillMaxHeight())
-                MacroTile("Жиры", total.fat, data.target?.fat, FatColor, Modifier.weight(1f).fillMaxHeight())
-                MacroTile("Углеводы", total.carbs, data.target?.carbs, CarbsColor, Modifier.weight(1f).fillMaxHeight())
+                MacroTile(stringResource(Res.string.protein), total.protein, data.target?.protein, ProteinColor, Modifier.weight(1f).fillMaxHeight())
+                MacroTile(stringResource(Res.string.fat), total.fat, data.target?.fat, FatColor, Modifier.weight(1f).fillMaxHeight())
+                MacroTile(stringResource(Res.string.carbs), total.carbs, data.target?.carbs, CarbsColor, Modifier.weight(1f).fillMaxHeight())
             }
         }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Записи за сегодня", style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = openDiary) { Text("Все записи"); LineIcon(AppIcon.Next, modifier = Modifier.size(16.dp)) }
+                Text(stringResource(Res.string.entries_today), style = MaterialTheme.typography.titleLarge)
+                TextButton(onClick = openDiary) { Text(stringResource(Res.string.all_entries)); LineIcon(AppIcon.Next, modifier = Modifier.size(16.dp)) }
             }
         }
         if (data.entriesOn(today).isEmpty()) item {
             AppCard {
                 LineIcon(AppIcon.Food, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-                Text("Начните свой дневник", style = MaterialTheme.typography.titleMedium)
-                Text("Добавьте продукт и массу порции — мы посчитаем калории и БЖУ.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = openAdd) { Text("Добавить еду") }
+                Text(stringResource(Res.string.start_diary), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.start_diary_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = openAdd) { Text(stringResource(Res.string.add_food)) }
             }
         } else item {
             AppCard {
@@ -52,9 +55,9 @@ internal fun DashboardScreen(data: DiaryData, today: LocalDate, openProfile: () 
                         FoodEmblem()
                         Column(Modifier.weight(1f)) {
                             Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
-                            Text("${number(entry.grams)} г", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(Res.string.grams_amount, number(entry.grams)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text("${energy(entry.nutrition.calories)} ккал", style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(Res.string.calories_amount, energy(entry.nutrition.calories)), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -68,24 +71,23 @@ private fun CalorieCard(calories: Double, goal: Double?, openProfile: () -> Unit
     AppCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("Калории", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.calories), style = MaterialTheme.typography.titleMedium)
                 Text(energy(calories), fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold)
-                Text("ккал за день", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.kcal_per_day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (goal != null) Text(remainingCalories(calories, goal), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FilledTonalButton(onClick = openProfile, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
-                    Text(if (goal == null) "Задать цель" else "Цель ${energy(goal)} ккал", style = MaterialTheme.typography.labelMedium)
+                    Text(if (goal == null) stringResource(Res.string.set_goal) else stringResource(Res.string.goal_calories, energy(goal)), style = MaterialTheme.typography.labelMedium)
                 }
             }
             val ratio = if (goal != null && goal > 0) calories / goal else 0.0
-            Box(Modifier.size(116.dp).semantics {
-                contentDescription = if (goal == null) "Суточная цель не задана" else "${(ratio * 100).roundToInt()}% суточной нормы калорий"
-            }, contentAlignment = Alignment.Center) {
+            val progressDescription = if (goal == null) stringResource(Res.string.goal_not_set) else stringResource(Res.string.calorie_progress_description, (ratio * 100).roundToInt())
+            Box(Modifier.size(116.dp).semantics { contentDescription = progressDescription }, contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(progress = { ratio.toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.primary, strokeWidth = 10.dp,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, strokeCap = StrokeCap.Round)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (goal == null) "—" else "${(ratio * 100).roundToInt()}%", style = MaterialTheme.typography.headlineMedium)
-                    Text("от нормы", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (goal == null) stringResource(Res.string.value_unavailable) else stringResource(Res.string.percent_amount, (ratio * 100).roundToInt()), style = MaterialTheme.typography.headlineMedium)
+                    Text(stringResource(Res.string.of_target), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -100,7 +102,7 @@ private fun MacroTile(label: String, current: Double, goal: Double?, color: Colo
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(number(current), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = macroColor(color))
-            Text(if (goal == null) "г за день" else "из ${number(goal)} г", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (goal == null) stringResource(Res.string.grams_per_day) else stringResource(Res.string.target_grams, number(goal)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LinearProgressIndicator(progress = { if (goal != null && goal > 0) (current / goal).toFloat().coerceIn(0f, 1f) else 0f },
                 modifier = Modifier.fillMaxWidth().height(5.dp), color = if (color == CarbsColor) CarbsBarColor else macroColor(color),
                 trackColor = macroColor(color).copy(alpha = 0.12f), gapSize = 0.dp, drawStopIndicator = {})
@@ -108,8 +110,9 @@ private fun MacroTile(label: String, current: Double, goal: Double?, color: Colo
     }
 }
 
+@Composable
 internal fun remainingCalories(current: Double, goal: Double): String =
-    if (current <= goal) "Осталось ${energy(goal - current)} ккал" else "Выше цели на ${energy(current - goal)} ккал"
+    if (current <= goal) stringResource(Res.string.remaining_calories, energy(goal - current)) else stringResource(Res.string.excess_calories, energy(current - goal))
 
 @Composable
 internal fun FoodEmblem() {
@@ -120,19 +123,19 @@ internal fun FoodEmblem() {
 
 @Composable
 internal fun EstimateNote() {
-    Text("Нормы ориентировочные и не заменяют индивидуальные рекомендации специалиста.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(Res.string.estimate_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-internal fun NutritionPreview(nutrition: Nutrition, title: String = "Ваша порция") {
+internal fun NutritionPreview(nutrition: Nutrition, title: String? = null) {
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge)
-            Text("${energy(nutrition.calories)} ккал", style = MaterialTheme.typography.headlineMedium)
+            Text(title ?: stringResource(Res.string.your_portion), style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(Res.string.calories_amount, energy(nutrition.calories)), style = MaterialTheme.typography.headlineMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Б ${number(nutrition.protein)} г", style = MaterialTheme.typography.labelLarge)
-                Text("Ж ${number(nutrition.fat)} г", style = MaterialTheme.typography.labelLarge)
-                Text("У ${number(nutrition.carbs)} г", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.protein_amount, number(nutrition.protein)), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.fat_amount, number(nutrition.fat)), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.carbs_amount, number(nutrition.carbs)), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

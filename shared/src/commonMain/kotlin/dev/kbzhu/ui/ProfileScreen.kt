@@ -1,5 +1,9 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -31,7 +35,7 @@ internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean
             }
         }
     }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<StringResource?>(null) }
     var saved by remember { mutableStateOf(false) }
     val parsedProfile = runCatching {
         Profile(age.trim().toInt(), sex, parseDecimal(height) ?: error("height"),
@@ -39,74 +43,75 @@ internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean
     }.getOrNull()
     val estimate = parsedProfile?.let { runCatching { estimateTarget(it) }.getOrNull() }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        ScreenHeading("Профиль", "Ваши данные и суточные цели")
+        ScreenHeading(stringResource(Res.string.profile), stringResource(Res.string.profile_subtitle))
         AppCard {
             Row(Modifier.fillMaxWidth(),verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Свои цели КБЖУ",style = MaterialTheme.typography.titleMedium)
-                    Text("Вместо автоматического расчёта",style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.manual_goals),style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.manual_goals_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(manual,{ manual = it; error = null; saved = false },enabled = !busy)
             }
         }
         if (manual) {
             AppCard {
-                Text("Суточные цели",style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(Res.string.daily_goals),style = MaterialTheme.typography.titleLarge)
                 NutritionInputs(fields,!busy)
-                Text("800–10000 ккал; каждый макронутриент — 0–1500 г. Хотя бы один должен быть больше нуля. Калории и БЖУ задаются независимо.",style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.goals_limits_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             AppCard {
-                Text("Ваши данные",style = MaterialTheme.typography.titleLarge)
-                Text("Пол для формулы",style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SegmentedOptions(sex,Sex.entries,{ if (it == Sex.Male) "Мужской" else "Женский" },{ sex = it; saved = false },!busy)
-                NumberField(age,{ age = it; saved = false },"Возраст, лет (18–100)",!busy)
+                Text(stringResource(Res.string.personal_data),style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(Res.string.formula_sex),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SegmentedOptions(sex,Sex.entries,{ if (it == Sex.Male) stringResource(Res.string.male) else stringResource(Res.string.female) },{ sex = it; saved = false },!busy)
+                NumberField(age,{ age = it; saved = false },stringResource(Res.string.age_input),!busy)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    NumberField(height,{ height = it; saved = false },"Рост, см",!busy,Modifier.weight(1f))
-                    NumberField(weight,{ weight = it; saved = false },"Вес, кг",!busy,Modifier.weight(1f))
+                    NumberField(height,{ height = it; saved = false },stringResource(Res.string.height_input),!busy,Modifier.weight(1f))
+                    NumberField(weight,{ weight = it; saved = false },stringResource(Res.string.weight_input),!busy,Modifier.weight(1f))
                 }
-                Text("Рост: 100–250 см · Вес: 30–350 кг",style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.profile_limits_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AppCard {
-                Text("Активность и цель",style = MaterialTheme.typography.titleLarge)
-                Choice("Уровень активности",activity,Activity.entries,::activityName,{ activity = it; saved = false },!busy)
-                Text("Цель по весу",style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(Res.string.activity_and_goal),style = MaterialTheme.typography.titleLarge)
+                Choice(stringResource(Res.string.activity_level),activity,Activity.entries,{ activityName(it) },{ activity = it; saved = false },!busy)
+                Text(stringResource(Res.string.weight_goal),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SegmentedOptions(goal,Goal.entries,{ when (it) {
-                    Goal.Lose -> "Снизить"
-                    Goal.Maintain -> "Сохранить"
-                    Goal.Gain -> "Набрать"
+                    Goal.Lose -> stringResource(Res.string.goal_lose)
+                    Goal.Maintain -> stringResource(Res.string.goal_maintain)
+                    Goal.Gain -> stringResource(Res.string.goal_gain)
                 } },{ goal = it; saved = false },!busy)
             }
-            estimate?.let { NutritionPreview(it,"Расчётная суточная норма") }
+            estimate?.let { NutritionPreview(it,stringResource(Res.string.estimated_target)) }
         }
         ErrorText(error)
-        if (saved) Text("Цели сохранены",color = MaterialTheme.colorScheme.primary)
+        if (saved) Text(stringResource(Res.string.goals_saved),color = MaterialTheme.colorScheme.primary)
         Button(onClick = {
             saved = false
             val target = if (manual) fields.parse()?.let { runCatching { it.validateTarget() }.getOrNull() } else null
             when {
-                manual && target == null -> error = "Проверьте четыре значения КБЖУ и указанные пределы."
-                !manual && parsedProfile == null -> error = "Проверьте возраст, рост и вес. Возраст укажите целым числом."
-                !manual && estimate == null -> error = "Расчёт выходит за рабочие пределы. Проверьте профиль или задайте цели вручную."
+                manual && target == null -> error = Res.string.error_manual_goals
+                !manual && parsedProfile == null -> error = Res.string.error_profile
+                !manual && estimate == null -> error = Res.string.error_estimated_target
                 else -> {
                     error = null
                     save({ repo.saveGoals(if (manual) data.profile else parsedProfile,target) },{ saved = true })
                 }
             }
-        },enabled = !busy,modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Сохранить цели") }
+        },enabled = !busy,modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(Res.string.save_goals)) }
         EstimateNote()
         AppCard {
-            Text("Только на вашем устройстве",style = MaterialTheme.typography.titleMedium)
-            Text("Профиль и дневник сохраняются локально. Аккаунт и интернет не нужны. Удаление приложения может удалить записи. Системная резервная копия iOS может включать данные приложения.",style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.local_only),style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.local_storage_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(12.dp))
     }
 }
 
+@Composable
 private fun activityName(activity: Activity): String = when (activity) {
-    Activity.Sedentary -> "Минимальная · мало движения"
-    Activity.Light -> "Лёгкая · занятия 1–3 раза в неделю"
-    Activity.Moderate -> "Средняя · занятия 3–5 раз в неделю"
-    Activity.High -> "Высокая · занятия 6–7 раз в неделю"
-    Activity.VeryHigh -> "Очень высокая · тяжёлые нагрузки"
+    Activity.Sedentary -> stringResource(Res.string.activity_sedentary)
+    Activity.Light -> stringResource(Res.string.activity_light)
+    Activity.Moderate -> stringResource(Res.string.activity_moderate)
+    Activity.High -> stringResource(Res.string.activity_high)
+    Activity.VeryHigh -> stringResource(Res.string.activity_very_high)
 }

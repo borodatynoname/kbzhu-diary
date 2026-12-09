@@ -1,5 +1,9 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +39,6 @@ internal fun editableNumber(value: Double): String {
     return (if ('.' in expanded) expanded.trimEnd('0').trimEnd('.') else expanded).replace('.', ',')
 }
 internal fun energy(value: Double): String = round(value).toLong().toString()
-internal fun nutritionText(value: Nutrition) = "${energy(value.calories)} ккал · Б ${number(value.protein)} · Ж ${number(value.fat)} · У ${number(value.carbs)} г"
 
 @Composable
 internal fun NumberField(value: String, onChange: (String) -> Unit, label: String, enabled: Boolean = true, modifier: Modifier = Modifier) {
@@ -75,7 +78,7 @@ internal fun ScreenHeading(title: String, subtitle: String? = null) {
 }
 
 @Composable
-internal fun <T> SegmentedOptions(value: T, values: List<T>, text: (T) -> String, onChange: (T) -> Unit, enabled: Boolean = true) {
+internal fun <T> SegmentedOptions(value: T, values: List<T>, text: @Composable (T) -> String, onChange: (T) -> Unit, enabled: Boolean = true) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(16.dp)) {
         Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             values.forEach { option ->
@@ -92,7 +95,7 @@ internal fun <T> SegmentedOptions(value: T, values: List<T>, text: (T) -> String
 }
 
 @Composable
-internal fun <T> Choice(label: String, value: T, values: List<T>, text: (T) -> String, onChange: (T) -> Unit, enabled: Boolean = true) {
+internal fun <T> Choice(label: String, value: T, values: List<T>, text: @Composable (T) -> String, onChange: (T) -> Unit, enabled: Boolean = true) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -110,8 +113,8 @@ internal fun <T> Choice(label: String, value: T, values: List<T>, text: (T) -> S
 }
 
 @Composable
-internal fun ErrorText(message: String?) {
-    if (message != null) Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+internal fun ErrorText(message: StringResource?) {
+    if (message != null) Text(stringResource(message), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 }
 
 internal class NutritionFields(initial: Nutrition?) {
@@ -127,15 +130,15 @@ internal class NutritionFields(initial: Nutrition?) {
 
 @Composable
 internal fun NutritionInputs(fields: NutritionFields, enabled: Boolean) {
-    NumberField(fields.calories, { fields.calories = it }, "Калории, ккал", enabled)
-    NumberField(fields.protein, { fields.protein = it }, "Белки, г", enabled)
-    NumberField(fields.fat, { fields.fat = it }, "Жиры, г", enabled)
-    NumberField(fields.carbs, { fields.carbs = it }, "Углеводы, г", enabled)
+    NumberField(fields.calories, { fields.calories = it }, stringResource(Res.string.calories_input), enabled)
+    NumberField(fields.protein, { fields.protein = it }, stringResource(Res.string.protein_input), enabled)
+    NumberField(fields.fat, { fields.fat = it }, stringResource(Res.string.fat_input), enabled)
+    NumberField(fields.carbs, { fields.carbs = it }, stringResource(Res.string.carbs_input), enabled)
 }
 
 @Composable
 internal fun ConfirmDelete(title: String, message: String, busy: Boolean, dismiss: () -> Unit, confirm: () -> Unit) {
     AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text(title) }, text = { Text(message) },
-        confirmButton = { TextButton(onClick = confirm, enabled = !busy) { Text("Удалить") } },
-        dismissButton = { TextButton(onClick = dismiss, enabled = !busy) { Text("Отмена") } })
+        confirmButton = { TextButton(onClick = confirm, enabled = !busy) { Text(stringResource(Res.string.delete)) } },
+        dismissButton = { TextButton(onClick = dismiss, enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
 }
