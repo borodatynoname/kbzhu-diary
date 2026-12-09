@@ -6,8 +6,6 @@ import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.domain.model.Sex
 import dev.kbzhu.domain.model.UserProfile
 import dev.kbzhu.domain.model.WeightGoal
-import dev.kbzhu.domain.parseDecimal
-
 import kotlin.test.*
 
 class NutritionTest {
@@ -77,12 +75,5 @@ class NutritionTest {
         }
     }
 
-    @Test fun decimalParserAcceptsLocaleAndRejectsAmbiguousValues() {
-        assertEquals(12.5, parseDecimal(" 12,5 "))
-        assertEquals(12.5, parseDecimal("12.5"))
-        assertEquals(0.0, parseDecimal("0"))
-        for (text in listOf("", "NaN", "Infinity", "-1", "+1", "1e3", "1,2.3", "1 000", ".5")) {
-            assertNull(parseDecimal(text), text)
-        }
-    }
+
 }

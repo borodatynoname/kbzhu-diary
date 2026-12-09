@@ -1,16 +1,5 @@
 package dev.kbzhu.ui
 
-import dev.kbzhu.domain.calculation.estimateTarget
-import dev.kbzhu.domain.model.ActivityLevel
-import dev.kbzhu.domain.model.Sex
-import dev.kbzhu.domain.model.UserProfile
-import dev.kbzhu.domain.model.WeightGoal
-import dev.kbzhu.domain.parseDecimal
-
-import dev.kbzhu.resources.*
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,13 +8,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.data.*
+import dev.kbzhu.domain.calculation.estimateTarget
+import dev.kbzhu.domain.model.ActivityLevel
+import dev.kbzhu.domain.model.Sex
+import dev.kbzhu.domain.model.UserProfile
+import dev.kbzhu.domain.model.WeightGoal
+import dev.kbzhu.presentation.formatting.formatCalories
+import dev.kbzhu.presentation.formatting.formatEditableNumber
+import dev.kbzhu.presentation.formatting.formatGrams
+import dev.kbzhu.presentation.input.parseDecimalInput
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean, save: SaveAction) {
     val profile = data.profile
     var age by remember(profile) { mutableStateOf(profile?.age?.toString().orEmpty()) }
-    var height by remember(profile) { mutableStateOf(profile?.heightCm?.let(::editableNumber).orEmpty()) }
-    var weight by remember(profile) { mutableStateOf(profile?.weightKg?.let(::editableNumber).orEmpty()) }
+    var height by remember(profile) { mutableStateOf(profile?.heightCm?.let(::formatEditableNumber).orEmpty()) }
+    var weight by remember(profile) { mutableStateOf(profile?.weightKg?.let(::formatEditableNumber).orEmpty()) }
     var sex by remember(profile) { mutableStateOf(profile?.sex ?: Sex.Female) }
     var activity by remember(profile) { mutableStateOf(profile?.activity ?: ActivityLevel.Sedentary) }
     var goal by remember(profile) { mutableStateOf(profile?.goal ?: WeightGoal.Maintain) }
@@ -34,18 +35,18 @@ internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean
         NutritionFields(data.target).also { inputs ->
             // Derived estimates are display values; preserve all digits of an existing manual goal.
             if (data.manualTarget == null) data.target?.let { estimate ->
-                inputs.calories = energy(estimate.calories)
-                inputs.protein = number(estimate.protein)
-                inputs.fat = number(estimate.fat)
-                inputs.carbs = number(estimate.carbs)
+                inputs.calories = formatCalories(estimate.calories)
+                inputs.protein = formatGrams(estimate.protein)
+                inputs.fat = formatGrams(estimate.fat)
+                inputs.carbs = formatGrams(estimate.carbs)
             }
         }
     }
     var error by remember { mutableStateOf<StringResource?>(null) }
     var saved by remember { mutableStateOf(false) }
     val parsedProfile = runCatching {
-        UserProfile(age.trim().toInt(), sex, parseDecimal(height) ?: error("height"),
-            parseDecimal(weight) ?: error("weight"), activity, goal)
+        UserProfile(age.trim().toInt(), sex, parseDecimalInput(height) ?: error("height"),
+            parseDecimalInput(weight) ?: error("weight"), activity, goal)
     }.getOrNull()
     val estimate = parsedProfile?.let { runCatching { estimateTarget(it) }.getOrNull() }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement = Arrangement.spacedBy(18.dp)) {

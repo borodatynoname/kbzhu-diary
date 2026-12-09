@@ -1,6 +1,6 @@
 # План рефакторинга
 
-Дата создания: 9 декабря 2026 года. Статус: **R01 выполнена; выполняется этап 1 (R02–R04)**.
+Дата создания: 9 декабря 2026 года. Статус: **R01 и реализация этапа 1 (R02–R04) завершены; итоговая проверка и PR в работе**.
 
 Рабочий процесс: `main` → `develop` → `refactoring/stage-N`, где N — номер этапа.
 Для этапа 1 используется `refactoring/stage-1`; Pull Request открывается в `develop`.
@@ -136,7 +136,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   эталонные результаты и расчёты порций без округления совпадают с исходными.
   Подсказки в ресурсах соответствуют фактическим ограничениям.
 
-- [ ] **R04 — Отделить разбор ввода и форматирование для отображения.**
+- [x] **R04 — Отделить разбор ввода и форматирование для отображения.**
   Зависимости: R02.
   Результат: перенести разбор текста в `presentation/input`, форматирование — из общего
   файла компонентов в `presentation/formatting`. Дать функциям явные имена, например
@@ -416,6 +416,8 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 | R02 | Выполнена, 9 декабря 2026 года | Модели разделены в `domain/model`, расчёт — в `domain/calculation`; парсер временно в отдельном `domain/DecimalParser.kt` до R04. Имена UserProfile, ActivityLevel, WeightGoal; wire-значения enum сохранены. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 23 теста, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | Отдельный коммит `separate nutrition domain models and calculations`; публикация после завершения этапа. |
 
 | R03 | Выполнена, 9 декабря 2026 года | Ограничения выделены в `domain/validation`, коэффициенты — в `domain/policy`. Domain, репозиторий и UI используют общие ограничения. Добавлены проверки границ, допусков Double, коэффициентов и соответствия текстовых подсказок. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 29 тестов, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | R02: `acc09a0`. Отдельный коммит `extract nutrition policies and validation limits`; публикация после этапа. |
+
+| R04 | Выполнена, 10 декабря 2026 года | Парсер перенесён в `presentation/input`, форматирование — в `presentation/formatting`; функции parseDecimalInput, formatCalories, formatGrams, formatEditableNumber. Парсер больше не входит в domain; изменяемый ввод не использует округление отображения. Добавлены отдельные тесты парсера/форматирования; `:shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug :shared:compileKotlinIosSimulatorArm64` прошли: 32 теста, 0 ошибок; Lint без замечаний. Итоговые runtime/UI-проверки записываются отдельно ниже. | R03: `4baefc2`. Отдельный коммит `move decimal input and nutrition formatting into presentation`. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.
