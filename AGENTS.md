@@ -13,10 +13,15 @@ read docs/refactoring/PLAN.md before starting or resuming. Load only relevant fi
 - Do not log personal data or commit credentials, local configuration, or build outputs.
 
 ## Workflow
-- Before EVERY commit, show its scope and exact English message to the owner.
-  Use messages without type prefixes such as feat:, docs:, or chore:, per the owner's preference.
-  Commit only after explicit approval of that message. Never bundle unrelated work.
-- Use main for this new repository. Never force-push or overwrite existing work.
+- Use small coherent commits with English messages without type prefixes such as feat:,
+  docs:, or chore:. Do not bundle unrelated work.
+- The owner authorized autonomous execution of requested refactoring stages, including
+  routine commit naming and Pull Request creation. Do not repeatedly request commit-message
+  approval during that work. Do not merge the PR without an explicit instruction.
+- Outside authorized refactoring work, retain the owner's commit-message approval workflow.
+- Refactoring workflow: develop is the integration branch; create refactoring/stage-N
+  from develop for stage N and open a Pull Request targeting develop. Keep main unchanged
+  during stage work. Never force-push, overwrite existing work, or merge without instruction.
 - Before pushing, verify remote URL, authenticated owner, and repository privacy.
 - Keep ROADMAP current, distinguish Android and iOS checks, and never claim unrun checks.
 - No extra agents unless explicitly requested or substantially necessary and permitted.
@@ -36,7 +41,8 @@ read docs/refactoring/PLAN.md before starting or resuming. Load only relevant fi
 - Keep each task independently buildable. Update callers/tests in the same task and
   explicitly track removal of any temporary compatibility adapters.
 - Make small coherent commits as tasks are completed; obtain approval for each exact
-  message. Track pending approval and publication separately from implementation status.
+  message outside autonomously authorized refactoring stages. Track publication separately
+  from implementation status.
 - Preserve the existing storage schema/data, calculation behavior, and UI during this
   refactor. The plan describes the target architecture, not the current implementation.
 

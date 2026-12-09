@@ -4,7 +4,9 @@
 
 Detailed tasks, dependencies, acceptance criteria, and execution evidence are tracked in
 [the refactoring plan](refactoring/PLAN.md). Read it and AGENTS.md before continuing.
-The plan/tracking setup is complete; implementation refactoring has not started.
+The plan is committed as f4c5c08. Baseline task R01 is complete (23 JVM tests including storage fixtures); implement stage 1 tasks
+R02–R04 on refactoring/stage-1, with a Pull Request targeting develop.
+Keep main unchanged during this stage.
 
 
 ## Russian GitHub project presentation (2026-12-09)
