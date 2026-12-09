@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.kbzhu.domain.usecase.AddDiaryEntryUseCase
 import dev.kbzhu.domain.usecase.SaveFoodUseCase
 import dev.kbzhu.domain.usecase.DeleteFoodUseCase
 import dev.kbzhu.domain.repository.DiaryRepository
@@ -31,6 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
+    val addEntry = remember(repo) { AddDiaryEntryUseCase(repo) }
     val saveFood = remember(repo) { SaveFoodUseCase(repo) }
     val deleteFood = remember(repo) { DeleteFoodUseCase(repo) }
     var mode by rememberSaveable { mutableIntStateOf(if (data.foods.isEmpty()) 1 else 0) }
@@ -88,7 +90,7 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
                     Button(onClick = {
                         val amount = parseDecimalInput(grams)
                         if (amount == null || amount <= 0 || amount > PortionLimits.MAX_MASS_GRAMS) error = Res.string.error_portion
-                        else save({ repo.addEntry(selected.id,date,amount) },added)
+                        else save({ addEntry(selected.id,date,amount) },added)
                     },enabled = !busy,modifier = Modifier.fillMaxWidth()) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.add_to_diary)) }
                 }
             }
