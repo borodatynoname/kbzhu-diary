@@ -89,7 +89,7 @@ final class NutritionFlowTests: XCTestCase {
                     ? app.keyboards.firstMatch.frame.minY : app.frame.maxY
                 if frame.minY >= 62 && frame.maxY < bottom - 8 {
                     Thread.sleep(forTimeInterval: 0.3)
-                    if abs(target.frame.minY - frame.minY) < 1 { return }
+                    if target.exists && target.isHittable && abs(target.frame.minY - frame.minY) < 1 { return }
                     continue
                 }
             }
@@ -103,7 +103,7 @@ final class NutritionFlowTests: XCTestCase {
         app.keyboards.firstMatch.exists && app.keyboards.firstMatch.frame.minY < app.frame.maxY
     }
 
-    private func tap(_ label: String) {
+    private func dismissKeyboardIfVisible() {
         if keyboardIsVisible {
             // Tap outside the form before locating a button: keyboard dismissal changes
             // Compose layout, while XCTest may retain the keyboard's offscreen AX node.
@@ -112,12 +112,17 @@ final class NutritionFlowTests: XCTestCase {
             expectation(for: hidden, evaluatedWith: app)
             waitForExpectations(timeout: 5)
         }
+    }
+
+    private func tap(_ label: String) {
+        dismissKeyboardIfVisible()
         let target = element(label)
         reveal(target)
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     private func fill(_ label: String, _ text: String) {
+        dismissKeyboardIfVisible()
         let target = element(label)
         reveal(target)
         let value = target.value as? String ?? ""

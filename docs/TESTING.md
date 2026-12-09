@@ -60,3 +60,15 @@ This XCTest target drives the real shared Compose UI. It is separate from JVM bu
 It checks profile entry, keyboard dismissal, food/portion creation, history, relaunch,
 manual goals, portion editing, and the calorie progress display. Results and screenshots
 are available in Xcode's test report. See ROADMAP for actual pass/failure status.
+
+## Stage-1 regression coverage
+
+`StorageCompatibilityTest` loads frozen fictional v1 JSON strings from
+`Version1DiaryFixtures` rather than generating its fixtures with the current serializer.
+It checks omitted/explicit defaults, calculated profiles, precise manual targets,
+historical food snapshots, IDs, persisted enum strings, and a write/reopen cycle.
+`BusinessRulesTest` checks inclusive limits and adjacent rejected values, macro-sum
+floating-point tolerance, independent manual energy, reference mass, and baseline multipliers.
+Input grammar tests are separated into `DecimalInputParserTest`; display formatting is
+covered by `NutritionFormattingTest`, with lossless editable values in `InputPrecisionTest`.
+Resource checks also verify that displayed limit hints agree with the domain limits.

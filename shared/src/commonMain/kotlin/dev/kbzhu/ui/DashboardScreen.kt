@@ -1,8 +1,5 @@
 package dev.kbzhu.ui
 
-import dev.kbzhu.resources.*
-import org.jetbrains.compose.resources.stringResource
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -17,9 +14,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kbzhu.data.DiaryData
-import dev.kbzhu.domain.Nutrition
-import kotlinx.datetime.LocalDate
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.presentation.formatting.formatCalories
+import dev.kbzhu.presentation.formatting.formatGrams
+import dev.kbzhu.resources.*
 import kotlin.math.roundToInt
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DashboardScreen(data: DiaryData, today: LocalDate, openProfile: () -> Unit, openDiary: () -> Unit, openAdd: () -> Unit) {
@@ -55,9 +56,9 @@ internal fun DashboardScreen(data: DiaryData, today: LocalDate, openProfile: () 
                         FoodEmblem()
                         Column(Modifier.weight(1f)) {
                             Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(Res.string.grams_amount, number(entry.grams)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(Res.string.grams_amount, formatGrams(entry.grams)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(stringResource(Res.string.calories_amount, energy(entry.nutrition.calories)), style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(Res.string.calories_amount, formatCalories(entry.nutrition.calories)), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -72,11 +73,11 @@ private fun CalorieCard(calories: Double, goal: Double?, openProfile: () -> Unit
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(stringResource(Res.string.calories), style = MaterialTheme.typography.titleMedium)
-                Text(energy(calories), fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold)
+                Text(formatCalories(calories), fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(Res.string.kcal_per_day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (goal != null) Text(remainingCalories(calories, goal), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FilledTonalButton(onClick = openProfile, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)) {
-                    Text(if (goal == null) stringResource(Res.string.set_goal) else stringResource(Res.string.goal_calories, energy(goal)), style = MaterialTheme.typography.labelMedium)
+                    Text(if (goal == null) stringResource(Res.string.set_goal) else stringResource(Res.string.goal_calories, formatCalories(goal)), style = MaterialTheme.typography.labelMedium)
                 }
             }
             val ratio = if (goal != null && goal > 0) calories / goal else 0.0
@@ -101,8 +102,8 @@ private fun MacroTile(label: String, current: Double, goal: Double?, color: Colo
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
-            Text(number(current), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = macroColor(color))
-            Text(if (goal == null) stringResource(Res.string.grams_per_day) else stringResource(Res.string.target_grams, number(goal)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatGrams(current), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = macroColor(color))
+            Text(if (goal == null) stringResource(Res.string.grams_per_day) else stringResource(Res.string.target_grams, formatGrams(goal)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LinearProgressIndicator(progress = { if (goal != null && goal > 0) (current / goal).toFloat().coerceIn(0f, 1f) else 0f },
                 modifier = Modifier.fillMaxWidth().height(5.dp), color = if (color == CarbsColor) CarbsBarColor else macroColor(color),
                 trackColor = macroColor(color).copy(alpha = 0.12f), gapSize = 0.dp, drawStopIndicator = {})
@@ -112,7 +113,7 @@ private fun MacroTile(label: String, current: Double, goal: Double?, color: Colo
 
 @Composable
 internal fun remainingCalories(current: Double, goal: Double): String =
-    if (current <= goal) stringResource(Res.string.remaining_calories, energy(goal - current)) else stringResource(Res.string.excess_calories, energy(current - goal))
+    if (current <= goal) stringResource(Res.string.remaining_calories, formatCalories(goal - current)) else stringResource(Res.string.excess_calories, formatCalories(current - goal))
 
 @Composable
 internal fun FoodEmblem() {
@@ -131,11 +132,11 @@ internal fun NutritionPreview(nutrition: Nutrition, title: String? = null) {
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title ?: stringResource(Res.string.your_portion), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(Res.string.calories_amount, energy(nutrition.calories)), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(Res.string.calories_amount, formatCalories(nutrition.calories)), style = MaterialTheme.typography.headlineMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(Res.string.protein_amount, number(nutrition.protein)), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(Res.string.fat_amount, number(nutrition.fat)), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(Res.string.carbs_amount, number(nutrition.carbs)), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.protein_amount, formatGrams(nutrition.protein)), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.fat_amount, formatGrams(nutrition.fat)), style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.carbs_amount, formatGrams(nutrition.carbs)), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

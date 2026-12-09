@@ -1,9 +1,5 @@
 package dev.kbzhu.ui
 
-import dev.kbzhu.resources.*
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,15 +13,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.data.*
-import dev.kbzhu.domain.Nutrition
-import dev.kbzhu.domain.parseDecimal
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.validation.FoodLimits
+import dev.kbzhu.domain.validation.PortionLimits
+import dev.kbzhu.presentation.formatting.formatCalories
+import dev.kbzhu.presentation.formatting.formatEditableNumber
+import dev.kbzhu.presentation.formatting.formatGrams
+import dev.kbzhu.presentation.input.parseDecimalInput
+import dev.kbzhu.resources.*
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AddFoodScreen(data: DiaryData, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
     var mode by rememberSaveable { mutableIntStateOf(if (data.foods.isEmpty()) 1 else 0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var grams by rememberSaveable { mutableStateOf("100") }
+    var grams by rememberSaveable { mutableStateOf(formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS)) }
     var search by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<StringResource?>(null) }
     var draft by remember { mutableStateOf(FoodDraft()) }
@@ -55,7 +59,7 @@ internal fun AddFoodScreen(data: DiaryData, repo: DiaryRepository, date: LocalDa
                             val previousIds = data.foods.map { it.id }.toSet()
                             save({ repo.saveFood(name = name,nutrition = nutrition) }, {
                                 selectedId = repo.data.value.foods.firstOrNull { it.id !in previousIds }?.id
-                                grams = "100"; draft = FoodDraft(); mode = 0
+                                grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS); draft = FoodDraft(); mode = 0
                             })
                         }
                     },enabled = !busy,modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.save_food)) }
@@ -68,16 +72,16 @@ internal fun AddFoodScreen(data: DiaryData, repo: DiaryRepository, date: LocalDa
                         FoodEmblem()
                         Column(Modifier.weight(1f)) {
                             Text(selected.name,style = MaterialTheme.typography.titleLarge)
-                            Text(stringResource(Res.string.food_calories_per_100g, energy(selected.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(Res.string.food_calories_per_100g, formatCalories(selected.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     TextButton(onClick = { selectedId = null; error = null },enabled = !busy) { Text(stringResource(Res.string.choose_other_food)) }
                     NumberField(grams,{ grams = it; error = null },stringResource(Res.string.portion_grams),!busy)
-                    parseDecimal(grams)?.takeIf { it > 0 && it <= 5000 }?.let { NutritionPreview(selected.per100g.portion(it)) }
+                    parseDecimalInput(grams)?.takeIf { it > 0 && it <= PortionLimits.MAX_MASS_GRAMS }?.let { NutritionPreview(selected.per100g.portion(it)) }
                     ErrorText(error)
                     Button(onClick = {
-                        val amount = parseDecimal(grams)
-                        if (amount == null || amount <= 0 || amount > 5000) error = Res.string.error_portion
+                        val amount = parseDecimalInput(grams)
+                        if (amount == null || amount <= 0 || amount > PortionLimits.MAX_MASS_GRAMS) error = Res.string.error_portion
                         else save({ repo.addEntry(selected.id,date,amount) },added)
                     },enabled = !busy,modifier = Modifier.fillMaxWidth()) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.add_to_diary)) }
                 }
@@ -97,13 +101,13 @@ internal fun AddFoodScreen(data: DiaryData, repo: DiaryRepository, date: LocalDa
                         FoodEmblem()
                         Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(food.name,style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(Res.string.calories_per_100g, energy(food.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(Res.string.calories_per_100g, formatCalories(food.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
                         }
-                        IconButton(onClick = { selectedId = food.id; grams = "100" },enabled = !busy) { LineIcon(AppIcon.Plus,stringResource(Res.string.choose_food, food.name)) }
+                        IconButton(onClick = { selectedId = food.id; grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS) },enabled = !busy) { LineIcon(AppIcon.Plus,stringResource(Res.string.choose_food, food.name)) }
                     }
-                    Text(stringResource(Res.string.macro_summary, number(food.per100g.protein), number(food.per100g.fat), number(food.per100g.carbs)),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(Res.string.macro_summary, formatGrams(food.per100g.protein), formatGrams(food.per100g.fat), formatGrams(food.per100g.carbs)),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row {
-                        TextButton(onClick = { selectedId = food.id; grams = "100" },enabled = !busy) { Text(stringResource(Res.string.choose)) }
+                        TextButton(onClick = { selectedId = food.id; grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS) },enabled = !busy) { Text(stringResource(Res.string.choose)) }
                         TextButton(onClick = { editing = food },enabled = !busy) { Text(stringResource(Res.string.edit)) }
                         TextButton(onClick = { deleting = food },enabled = !busy,colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
                     }
@@ -134,7 +138,7 @@ private class FoodDraft(food: Food? = null) {
     fun validated(): Pair<String,Nutrition>? {
         val parsed = nutrition.parse()
         error = when {
-            name.trim().isEmpty() || name.trim().length > 80 -> Res.string.error_food_name
+            name.trim().isEmpty() || name.trim().length > FoodLimits.MAX_NAME_LENGTH -> Res.string.error_food_name
             parsed == null || runCatching { parsed.validateFood() }.isFailure -> Res.string.error_food_nutrition
             else -> null
         }

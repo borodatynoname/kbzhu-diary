@@ -16,8 +16,9 @@ screens. Simple screen state and constructor injection avoid navigation/DI frame
 ## Architectural scope
 
 This MVP uses a small layered structure, not strict Clean Architecture. The dependency
-flow is `ui -> data -> domain`; the pure domain package has no Compose or persistence
-imports. Screens currently invoke the concrete repository and consume its StateFlow.
+flow is `ui -> data -> domain`; domain has no Compose or platform-storage imports,
+but its models still carry serialization annotations until the planned DTO boundary.
+Screens currently invoke the concrete repository and consume its StateFlow.
 The persisted food/entry models live in data. There is no domain repository interface,
 use-case layer, or per-screen ViewModel. These are deliberate limits of the current
 implementation, not a claim that full Clean Architecture has been implemented.
@@ -26,6 +27,23 @@ The `jvm` target runs shared tests; its source set supplies the calendar locale 
 to compile the shared UI. The Android/iOS source sets contain real platform adapters.
 `iosApp` is an Xcode host, not a Gradle module. Only `shared` and `androidApp` are Gradle
 modules, and both are required. Generated build directories are not source modules.
+
+## Refactoring stage 1
+
+The stage-1 changes retain the current repository/UI architecture while clarifying ownership:
+
+- `domain/model`: Nutrition, UserProfile, Sex, ActivityLevel, WeightGoal.
+- `domain/calculation`: the existing daily-target estimate, with the same operation order.
+- `domain/policy`: named formula, activity, and weight-goal coefficients.
+- `domain/validation`: profile, food, portion, and daily-target limits shared by their callers.
+- `presentation/input`: unsigned decimal text parsing with comma/dot support.
+- `presentation/formatting`: calorie/gram display and lossless editable-number formatting.
+
+Screens remain under `ui` until their later ViewModel/stateless migration. Storage DTOs,
+repository contracts, use cases, and DI are subsequent tasks, not completed stage-1 work.
+Model type names changed without changing version-1 JSON field names or enum values.
+Frozen fictional JSON documents in `Version1DiaryFixtures` cover old defaults, profiles,
+manual precision, historical snapshots, and round-trip behavior independently of fixture generation.
 
 ## UI strings
 

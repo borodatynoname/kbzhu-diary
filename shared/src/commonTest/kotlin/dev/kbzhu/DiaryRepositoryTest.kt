@@ -1,7 +1,13 @@
 package dev.kbzhu
 
+import dev.kbzhu.domain.calculation.estimateTarget
+import dev.kbzhu.domain.model.ActivityLevel
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.model.Sex
+import dev.kbzhu.domain.model.UserProfile
+import dev.kbzhu.domain.model.WeightGoal
+
 import dev.kbzhu.data.*
-import dev.kbzhu.domain.*
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
@@ -25,7 +31,7 @@ class DiaryRepositoryTest {
     @Test fun savesAndRestoresGoalsFoodsAndEntries() = runTest {
         val storage = MemoryStorage()
         val repo = DiaryRepository.open(storage)
-        val profile = Profile(30, Sex.Male, 180.0, 80.0, Activity.Light, Goal.Maintain)
+        val profile = UserProfile(30, Sex.Male, 180.0, 80.0, ActivityLevel.Light, WeightGoal.Maintain)
         val manual = Nutrition(2300.0, 100.0, 80.0, 270.0)
         repo.saveGoals(profile, manual)
         repo.saveFood(name = " Овсянка ", nutrition = label)

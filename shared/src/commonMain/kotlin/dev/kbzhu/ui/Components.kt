@@ -1,44 +1,26 @@
 package dev.kbzhu.ui
 
-import dev.kbzhu.resources.*
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.domain.Nutrition
-import dev.kbzhu.domain.parseDecimal
-import kotlin.math.round
-
-internal fun number(value: Double): String = (round(value * 10) / 10).toString().removeSuffix(".0").replace('.', ',')
-internal fun editableNumber(value: Double): String {
-    val raw = value.toString()
-    if (!raw.contains('E', ignoreCase = true)) return raw.removeSuffix(".0").replace('.', ',')
-    val parts = raw.uppercase().split('E')
-    val whole = parts[0].substringBefore('.')
-    val digits = parts[0].replace(".", "")
-    val point = whole.length + parts[1].toInt()
-    val expanded = when {
-        point <= 0 -> "0." + "0".repeat(-point) + digits
-        point >= digits.length -> digits + "0".repeat(point - digits.length)
-        else -> digits.substring(0, point) + "." + digits.substring(point)
-    }
-    return (if ('.' in expanded) expanded.trimEnd('0').trimEnd('.') else expanded).replace('.', ',')
-}
-internal fun energy(value: Double): String = round(value).toLong().toString()
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.presentation.formatting.formatEditableNumber
+import dev.kbzhu.presentation.input.parseDecimalInput
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun NumberField(value: String, onChange: (String) -> Unit, label: String, enabled: Boolean = true, modifier: Modifier = Modifier) {
@@ -118,12 +100,12 @@ internal fun ErrorText(message: StringResource?) {
 }
 
 internal class NutritionFields(initial: Nutrition?) {
-    var calories by mutableStateOf(initial?.calories?.let(::editableNumber).orEmpty())
-    var protein by mutableStateOf(initial?.protein?.let(::editableNumber).orEmpty())
-    var fat by mutableStateOf(initial?.fat?.let(::editableNumber).orEmpty())
-    var carbs by mutableStateOf(initial?.carbs?.let(::editableNumber).orEmpty())
+    var calories by mutableStateOf(initial?.calories?.let(::formatEditableNumber).orEmpty())
+    var protein by mutableStateOf(initial?.protein?.let(::formatEditableNumber).orEmpty())
+    var fat by mutableStateOf(initial?.fat?.let(::formatEditableNumber).orEmpty())
+    var carbs by mutableStateOf(initial?.carbs?.let(::formatEditableNumber).orEmpty())
     fun parse(): Nutrition? {
-        val values = listOf(calories, protein, fat, carbs).map { parseDecimal(it) ?: return null }
+        val values = listOf(calories, protein, fat, carbs).map { parseDecimalInput(it) ?: return null }
         return Nutrition(values[0], values[1], values[2], values[3])
     }
 }
