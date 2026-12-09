@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
+import dev.kbzhu.data.local.JsonDiaryCodec
 import kotlin.random.Random
 
 interface LocalStorage {
@@ -121,18 +121,17 @@ class DiaryRepository private constructor(private val storage: LocalStorage, ini
     private suspend fun change(transform: DiaryData.() -> DiaryData) = mutex.withLock {
         withContext(Dispatchers.Default) {
             val next = mutableData.value.transform().validated()
-            storage.write(json.encodeToString(next))
+            storage.write(JsonDiaryCodec.encode(next))
             mutableData.value = next
         }
     }
 
     companion object {
-        private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
         private fun newId() = Random.nextLong().toULong().toString(16) + Random.nextLong().toULong().toString(16)
 
         /** Failed reads/decoding propagate; never replace unreadable data with an empty diary. */
         suspend fun open(storage: LocalStorage): DiaryRepository = withContext(Dispatchers.Default) {
-            val initial = storage.read()?.let { json.decodeFromString<DiaryData>(it).validated() } ?: DiaryData()
+            val initial = storage.read()?.let { JsonDiaryCodec.decode(it) } ?: DiaryData()
             DiaryRepository(storage, initial)
         }
     }

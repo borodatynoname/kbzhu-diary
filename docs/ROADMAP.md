@@ -4,11 +4,9 @@
 
 Detailed tasks, dependencies, acceptance criteria, and execution evidence are tracked in
 [the refactoring plan](refactoring/PLAN.md). Read it and AGENTS.md before continuing.
-Stage 1 (R02–R04) and baseline R01 are complete on refactoring/stage-1.
-Validation: 32 JVM tests; Android debug build/Lint and frozen-v1 runtime checks;
-iOS Simulator app build and one passing XCTest UI flow.
-[Pull Request #1](https://github.com/borodatynoname/kbzhu-diary/pull/1) targets develop.
-Main and develop remain at f4c5c08 until the owner merges the PR. Stage 2 has not started.
+Stage 1 was merged by the owner through Pull Request #1 into develop (269d0ef).
+Stage 2 (R05–R08) runs on refactoring/stage-2, with a new Pull Request targeting develop.
+Main remains unchanged. Record detailed evidence in the linked plan.
 
 
 ## Russian GitHub project presentation (2026-12-09)
