@@ -72,3 +72,25 @@ floating-point tolerance, independent manual energy, reference mass, and baselin
 Input grammar tests are separated into `DecimalInputParserTest`; display formatting is
 covered by `NutritionFormattingTest`, with lossless editable values in `InputPrecisionTest`.
 Resource checks also verify that displayed limit hints agree with the domain limits.
+
+## Stage-2 repository coverage
+
+`DiaryCodecTest` compares the complete frozen JSON tree against the newly encoded
+version and checks every legacy enum spelling, unknown fields and rejected enum values.
+`DiaryRepositoryContractTest` exercises the same load/observe/mutation API against both
+the JSON implementation and a storage-free domain fake. It verifies returned identities,
+precision, snapshots and invalid/missing changes.
+
+`RepositoryFailureTest` uses an injected test dispatcher and explicit read/write gates
+rather than timing sleeps. It covers no-I/O construction, load retry, corrupt documents,
+unsupported headers with incompatible bodies, failed write without emissions, retry
+without duplicate foods, serialized queued writes, and cancellation before work, while
+waiting for the mutex, during loading and during commit. Once persistence begins,
+write/publication complete together even if the caller is cancelled; cancellation still
+propagates afterward. Adapter CancellationException is never wrapped. Tests account
+for coroutine stack-trace recovery when inspecting original technical causes.
+`RepositoryErrorMessagesTest` verifies the mapping to user-facing resource IDs.
+
+The repository mutex protects a single loaded instance; cross-process/multiple-instance
+locking and application graph lifecycle are not covered by this stage. Native UI checks
+exercise real adapters and Compose flows separately from deterministic failure tests.
