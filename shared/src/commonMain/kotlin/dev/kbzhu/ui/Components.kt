@@ -1,5 +1,8 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.parseDecimal
+
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -19,8 +22,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.domain.Nutrition
-import dev.kbzhu.domain.parseDecimal
 import kotlin.math.round
 
 internal fun number(value: Double): String = (round(value * 10) / 10).toString().removeSuffix(".0").replace('.', ',')

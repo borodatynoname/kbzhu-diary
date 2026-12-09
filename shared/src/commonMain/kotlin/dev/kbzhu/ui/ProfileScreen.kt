@@ -1,5 +1,12 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.domain.calculation.estimateTarget
+import dev.kbzhu.domain.model.ActivityLevel
+import dev.kbzhu.domain.model.Sex
+import dev.kbzhu.domain.model.UserProfile
+import dev.kbzhu.domain.model.WeightGoal
+import dev.kbzhu.domain.parseDecimal
+
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -12,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.data.*
-import dev.kbzhu.domain.*
 
 @Composable
 internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean, save: SaveAction) {
@@ -21,8 +27,8 @@ internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean
     var height by remember(profile) { mutableStateOf(profile?.heightCm?.let(::editableNumber).orEmpty()) }
     var weight by remember(profile) { mutableStateOf(profile?.weightKg?.let(::editableNumber).orEmpty()) }
     var sex by remember(profile) { mutableStateOf(profile?.sex ?: Sex.Female) }
-    var activity by remember(profile) { mutableStateOf(profile?.activity ?: Activity.Sedentary) }
-    var goal by remember(profile) { mutableStateOf(profile?.goal ?: Goal.Maintain) }
+    var activity by remember(profile) { mutableStateOf(profile?.activity ?: ActivityLevel.Sedentary) }
+    var goal by remember(profile) { mutableStateOf(profile?.goal ?: WeightGoal.Maintain) }
     var manual by remember(data.manualTarget) { mutableStateOf(data.manualTarget != null) }
     val fields = remember(data.manualTarget, profile) {
         NutritionFields(data.target).also { inputs ->
@@ -38,7 +44,7 @@ internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean
     var error by remember { mutableStateOf<StringResource?>(null) }
     var saved by remember { mutableStateOf(false) }
     val parsedProfile = runCatching {
-        Profile(age.trim().toInt(), sex, parseDecimal(height) ?: error("height"),
+        UserProfile(age.trim().toInt(), sex, parseDecimal(height) ?: error("height"),
             parseDecimal(weight) ?: error("weight"), activity, goal)
     }.getOrNull()
     val estimate = parsedProfile?.let { runCatching { estimateTarget(it) }.getOrNull() }
@@ -73,12 +79,12 @@ internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean
             }
             AppCard {
                 Text(stringResource(Res.string.activity_and_goal),style = MaterialTheme.typography.titleLarge)
-                Choice(stringResource(Res.string.activity_level),activity,Activity.entries,{ activityName(it) },{ activity = it; saved = false },!busy)
+                Choice(stringResource(Res.string.activity_level),activity,ActivityLevel.entries,{ activityName(it) },{ activity = it; saved = false },!busy)
                 Text(stringResource(Res.string.weight_goal),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SegmentedOptions(goal,Goal.entries,{ when (it) {
-                    Goal.Lose -> stringResource(Res.string.goal_lose)
-                    Goal.Maintain -> stringResource(Res.string.goal_maintain)
-                    Goal.Gain -> stringResource(Res.string.goal_gain)
+                SegmentedOptions(goal,WeightGoal.entries,{ when (it) {
+                    WeightGoal.Lose -> stringResource(Res.string.goal_lose)
+                    WeightGoal.Maintain -> stringResource(Res.string.goal_maintain)
+                    WeightGoal.Gain -> stringResource(Res.string.goal_gain)
                 } },{ goal = it; saved = false },!busy)
             }
             estimate?.let { NutritionPreview(it,stringResource(Res.string.estimated_target)) }
@@ -108,10 +114,10 @@ internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean
 }
 
 @Composable
-private fun activityName(activity: Activity): String = when (activity) {
-    Activity.Sedentary -> stringResource(Res.string.activity_sedentary)
-    Activity.Light -> stringResource(Res.string.activity_light)
-    Activity.Moderate -> stringResource(Res.string.activity_moderate)
-    Activity.High -> stringResource(Res.string.activity_high)
-    Activity.VeryHigh -> stringResource(Res.string.activity_very_high)
+private fun activityName(activity: ActivityLevel): String = when (activity) {
+    ActivityLevel.Sedentary -> stringResource(Res.string.activity_sedentary)
+    ActivityLevel.Light -> stringResource(Res.string.activity_light)
+    ActivityLevel.Moderate -> stringResource(Res.string.activity_moderate)
+    ActivityLevel.High -> stringResource(Res.string.activity_high)
+    ActivityLevel.VeryHigh -> stringResource(Res.string.activity_very_high)
 }

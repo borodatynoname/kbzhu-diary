@@ -1,5 +1,8 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.parseDecimal
+
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -17,8 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.data.*
-import dev.kbzhu.domain.Nutrition
-import dev.kbzhu.domain.parseDecimal
 import kotlinx.datetime.LocalDate
 
 @Composable

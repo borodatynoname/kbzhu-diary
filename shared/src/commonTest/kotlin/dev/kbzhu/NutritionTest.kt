@@ -1,10 +1,17 @@
 package dev.kbzhu
 
-import dev.kbzhu.domain.*
+import dev.kbzhu.domain.calculation.estimateTarget
+import dev.kbzhu.domain.model.ActivityLevel
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.model.Sex
+import dev.kbzhu.domain.model.UserProfile
+import dev.kbzhu.domain.model.WeightGoal
+import dev.kbzhu.domain.parseDecimal
+
 import kotlin.test.*
 
 class NutritionTest {
-    private val male = Profile(30, Sex.Male, 180.0, 80.0, Activity.Sedentary, Goal.Maintain)
+    private val male = UserProfile(30, Sex.Male, 180.0, 80.0, ActivityLevel.Sedentary, WeightGoal.Maintain)
 
     @Test fun mifflinMaleUsesKgCmAndYears() {
         val result = estimateTarget(male)
@@ -15,13 +22,13 @@ class NutritionTest {
     }
 
     @Test fun mifflinFemaleAndGoalFactors() {
-        val female = male.copy(sex = Sex.Female, activity = Activity.Moderate, goal = Goal.Lose)
+        val female = male.copy(sex = Sex.Female, activity = ActivityLevel.Moderate, goal = WeightGoal.Lose)
         assertEquals(1614 * 1.55 * 0.85, estimateTarget(female).calories, 0.000001)
-        assertEquals(2136 * 1.1, estimateTarget(male.copy(goal = Goal.Gain)).calories, 0.000001)
+        assertEquals(2136 * 1.1, estimateTarget(male.copy(goal = WeightGoal.Gain)).calories, 0.000001)
     }
 
     @Test fun defaultMacrosPreserveEnergy() {
-        for (activity in Activity.entries) for (goal in Goal.entries) {
+        for (activity in ActivityLevel.entries) for (goal in WeightGoal.entries) {
             val result = estimateTarget(male.copy(activity = activity, goal = goal))
             assertEquals(result.calories, 4 * result.protein + 9 * result.fat + 4 * result.carbs, 0.000001)
         }
@@ -66,7 +73,7 @@ class NutritionTest {
 
     @Test fun tooLowEstimateRequiresManualTarget() {
         assertFailsWith<IllegalArgumentException> {
-            estimateTarget(Profile(100, Sex.Female, 100.0, 30.0, Activity.Sedentary, Goal.Lose))
+            estimateTarget(UserProfile(100, Sex.Female, 100.0, 30.0, ActivityLevel.Sedentary, WeightGoal.Lose))
         }
     }
 

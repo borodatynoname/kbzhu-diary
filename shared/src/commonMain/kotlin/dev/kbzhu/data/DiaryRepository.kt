@@ -1,6 +1,9 @@
 package dev.kbzhu.data
 
-import dev.kbzhu.domain.*
+import dev.kbzhu.domain.calculation.estimateTarget
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.model.UserProfile
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +39,7 @@ data class DiaryEntry(
 @Serializable
 data class DiaryData(
     val schemaVersion: Int = 1,
-    val profile: Profile? = null,
+    val profile: UserProfile? = null,
     val manualTarget: Nutrition? = null,
     val foods: List<Food> = emptyList(),
     val entries: List<DiaryEntry> = emptyList(),
@@ -72,7 +75,7 @@ class DiaryRepository private constructor(private val storage: LocalStorage, ini
     val data: StateFlow<DiaryData> = mutableData.asStateFlow()
     private val mutex = Mutex()
 
-    suspend fun saveGoals(profile: Profile?, manualTarget: Nutrition?) = change {
+    suspend fun saveGoals(profile: UserProfile?, manualTarget: Nutrition?) = change {
         require(profile != null || manualTarget != null)
         copy(profile = profile, manualTarget = manualTarget)
     }

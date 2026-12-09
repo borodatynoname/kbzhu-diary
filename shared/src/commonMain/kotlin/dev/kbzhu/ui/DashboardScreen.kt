@@ -1,5 +1,7 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.domain.model.Nutrition
+
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -17,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kbzhu.data.DiaryData
-import dev.kbzhu.domain.Nutrition
 import kotlinx.datetime.LocalDate
 import kotlin.math.roundToInt
 

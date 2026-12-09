@@ -1,13 +1,14 @@
 package dev.kbzhu
 
+import dev.kbzhu.domain.model.ActivityLevel
+import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.model.Sex
+import dev.kbzhu.domain.model.UserProfile
+import dev.kbzhu.domain.model.WeightGoal
+
 import dev.kbzhu.data.DiaryData
 import dev.kbzhu.data.DiaryRepository
 import dev.kbzhu.data.LocalStorage
-import dev.kbzhu.domain.Activity
-import dev.kbzhu.domain.Goal
-import dev.kbzhu.domain.Nutrition
-import dev.kbzhu.domain.Profile
-import dev.kbzhu.domain.Sex
 import dev.kbzhu.fixtures.Version1DiaryFixtures
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -33,7 +34,7 @@ class StorageCompatibilityTest {
 
     @Test fun profileOnlyDocumentUsesCalculatedTargetsAndDefaultCollections() = runTest {
         val diary = DiaryRepository.open(FixtureStorage(Version1DiaryFixtures.CalculatedProfile)).data.value
-        assertEquals(Profile(30, Sex.Male, 180.0, 80.0, Activity.Sedentary, Goal.Maintain), diary.profile)
+        assertEquals(UserProfile(30, Sex.Male, 180.0, 80.0, ActivityLevel.Sedentary, WeightGoal.Maintain), diary.profile)
         assertNull(diary.manualTarget)
         val target = assertNotNull(diary.target)
         assertEquals(2136.0, target.calories, 1e-12)
@@ -48,8 +49,8 @@ class StorageCompatibilityTest {
         val diary = DiaryRepository.open(FixtureStorage(Version1DiaryFixtures.CompleteDiary)).data.value
         assertEquals(180.25, assertNotNull(diary.profile).heightCm)
         assertEquals(80.125, assertNotNull(diary.profile).weightKg)
-        assertEquals(Activity.Light, assertNotNull(diary.profile).activity)
-        assertEquals(Goal.Gain, assertNotNull(diary.profile).goal)
+        assertEquals(ActivityLevel.Light, assertNotNull(diary.profile).activity)
+        assertEquals(WeightGoal.Gain, assertNotNull(diary.profile).goal)
         assertEquals(Nutrition(2200.125, 120.123456789, 60.007, 240.99999), diary.target)
         val entry = diary.entriesOn(LocalDate(2026, 12, 5)).single()
         assertEquals("fixture-entry", entry.id)
