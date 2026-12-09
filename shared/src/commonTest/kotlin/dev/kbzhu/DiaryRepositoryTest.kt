@@ -1,5 +1,6 @@
 package dev.kbzhu
 
+import dev.kbzhu.domain.repository.DiaryRepositoryException
 import dev.kbzhu.domain.calculation.estimateTarget
 import dev.kbzhu.domain.model.ActivityLevel
 import dev.kbzhu.domain.model.Nutrition
@@ -72,7 +73,7 @@ class DiaryRepositoryTest {
         val before = repo.data.value
         val persisted = storage.content
         storage.failWrite = true
-        assertFailsWith<IllegalStateException> { repo.saveFood(name = "Second", nutrition = label) }
+        assertFailsWith<DiaryRepositoryException.WriteFailure> { repo.saveFood(name = "Second", nutrition = label) }
         assertEquals(before, repo.data.value)
         assertEquals(persisted, storage.content)
     }
@@ -97,12 +98,12 @@ class DiaryRepositoryTest {
 
     @Test fun invalidChangesLeaveStateUntouched() = runTest {
         val repo = LocalDiaryRepository.open(MemoryStorage())
-        assertFailsWith<IllegalArgumentException> { repo.saveFood(name = " ", nutrition = label) }
-        assertFailsWith<IllegalArgumentException> { repo.saveGoals(null, null) }
+        assertFailsWith<DiaryRepositoryException.InvalidInput> { repo.saveFood(name = " ", nutrition = label) }
+        assertFailsWith<DiaryRepositoryException.InvalidInput> { repo.saveGoals(null, null) }
         repo.saveFood(name = "Valid", nutrition = label)
         val before = repo.data.value
-        assertFailsWith<IllegalArgumentException> { repo.addEntry(before.foods.single().id, today, 0.0) }
-        assertFailsWith<IllegalArgumentException> { repo.updatePortion("missing", 100.0) }
+        assertFailsWith<DiaryRepositoryException.InvalidInput> { repo.addEntry(before.foods.single().id, today, 0.0) }
+        assertFailsWith<DiaryRepositoryException.NotFound> { repo.updatePortion("missing", 100.0) }
         assertEquals(before, repo.data.value)
     }
 }

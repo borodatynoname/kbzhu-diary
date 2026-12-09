@@ -1,6 +1,7 @@
 package dev.kbzhu.data.repository
 
 import dev.kbzhu.data.local.LocalStorage
+import dev.kbzhu.domain.repository.DiaryRepositoryException
 import dev.kbzhu.domain.repository.DiaryRepository
 import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.domain.model.UserProfile
@@ -9,7 +10,12 @@ import dev.kbzhu.domain.model.Food
 import dev.kbzhu.domain.model.DiaryEntry
 import dev.kbzhu.domain.model.DiarySnapshot
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +26,11 @@ import kotlinx.datetime.LocalDate
 import dev.kbzhu.data.local.JsonDiaryCodec
 import kotlin.random.Random
 
-class LocalDiaryRepository private constructor(private val storage: LocalStorage, initial: DiarySnapshot) : DiaryRepository {
+class LocalDiaryRepository private constructor(
+    private val storage: LocalStorage,
+    initial: DiarySnapshot,
+    private val workerDispatcher: CoroutineDispatcher,
+) : DiaryRepository {
     private val mutableData = MutableStateFlow(initial)
     override val data: StateFlow<DiarySnapshot> = mutableData.asStateFlow()
     private val mutex = Mutex()
@@ -40,7 +50,7 @@ class LocalDiaryRepository private constructor(private val storage: LocalStorage
             nutrition.validateFood()
             if (id == null) copy(foods = foods + Food(foodId, cleanName, nutrition))
             else {
-                require(foods.any { it.id == id })
+                if (foods.none { it.id == id }) throw DiaryRepositoryException.NotFound()
                 copy(foods = foods.map { if (it.id == id) it.copy(name = cleanName, per100g = nutrition) else it })
             }
         }
@@ -49,7 +59,7 @@ class LocalDiaryRepository private constructor(private val storage: LocalStorage
 
     override suspend fun deleteFood(id: String) {
         change {
-            require(foods.any { it.id == id })
+            if (foods.none { it.id == id }) throw DiaryRepositoryException.NotFound()
             copy(foods = foods.filterNot { it.id == id })
         }
     }
@@ -57,7 +67,7 @@ class LocalDiaryRepository private constructor(private val storage: LocalStorage
     override suspend fun addEntry(foodId: String, date: LocalDate, grams: Double): DiaryEntry {
         val entryId = newId()
         val next = change {
-            val food = foods.first { it.id == foodId }
+            val food = foods.firstOrNull { it.id == foodId } ?: throw DiaryRepositoryException.NotFound()
             food.per100g.portion(grams)
             copy(entries = entries + DiaryEntry(entryId, date, food.name, food.per100g, grams))
         }
@@ -66,7 +76,7 @@ class LocalDiaryRepository private constructor(private val storage: LocalStorage
 
     override suspend fun updatePortion(entryId: String, grams: Double): DiaryEntry {
         val next = change {
-            require(entries.any { it.id == entryId })
+            if (entries.none { it.id == entryId }) throw DiaryRepositoryException.NotFound()
             copy(entries = entries.map {
                 if (it.id == entryId) {
                     it.per100g.portion(grams)
@@ -79,27 +89,57 @@ class LocalDiaryRepository private constructor(private val storage: LocalStorage
 
     override suspend fun deleteEntry(entryId: String) {
         change {
-            require(entries.any { it.id == entryId })
+            if (entries.none { it.id == entryId }) throw DiaryRepositoryException.NotFound()
             copy(entries = entries.filterNot { it.id == entryId })
         }
     }
 
-    private suspend fun change(transform: DiarySnapshot.() -> DiarySnapshot) = mutex.withLock {
-        withContext(Dispatchers.Default) {
-            val next = mutableData.value.transform().validated()
-            storage.write(JsonDiaryCodec.encode(next))
-            mutableData.value = next
-            next
+    private suspend fun change(transform: DiarySnapshot.() -> DiarySnapshot): DiarySnapshot =
+        withContext(workerDispatcher) {
+            mutex.withLock {
+                currentCoroutineContext().ensureActive()
+                val next = try {
+                    mutableData.value.transform().validated()
+                } catch (e: IllegalArgumentException) {
+                    throw DiaryRepositoryException.InvalidInput(e)
+                }
+                val encoded = JsonDiaryCodec.encode(next)
+                currentCoroutineContext().ensureActive()
+                // Once atomic replacement starts, complete publication even if the caller is cancelled.
+                // Otherwise disk could contain a newer snapshot than observers see.
+                withContext(NonCancellable) {
+                    try {
+                        storage.write(encoded)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        throw DiaryRepositoryException.WriteFailure(e)
+                    }
+                    mutableData.value = next
+                }
+                currentCoroutineContext().ensureActive()
+                next
+            }
         }
-    }
 
     companion object {
         private fun newId() = Random.nextLong().toULong().toString(16) + Random.nextLong().toULong().toString(16)
 
         /** Failed reads/decoding propagate; never replace unreadable data with an empty diary. */
-        suspend fun open(storage: LocalStorage): LocalDiaryRepository = withContext(Dispatchers.Default) {
-            val initial = storage.read()?.let { JsonDiaryCodec.decode(it) } ?: DiarySnapshot()
-            LocalDiaryRepository(storage, initial)
+        suspend fun open(
+            storage: LocalStorage,
+            workerDispatcher: CoroutineDispatcher = Dispatchers.Default,
+        ): LocalDiaryRepository = withContext(workerDispatcher) {
+            val document = try {
+                storage.read()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw DiaryRepositoryException.ReadFailure(e)
+            }
+            currentCoroutineContext().ensureActive()
+            val initial = document?.let(JsonDiaryCodec::decode) ?: DiarySnapshot()
+            LocalDiaryRepository(storage, initial, workerDispatcher)
         }
     }
 }

@@ -8,7 +8,13 @@ import dev.kbzhu.domain.model.UserProfile
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
 
-/** An already loaded diary. Changes become observable only after persistence succeeds. */
+/**
+ * An already loaded diary. Changes become observable only after persistence succeeds.
+ * Mutations are serialized and throw [DiaryRepositoryException] on failure.
+ * Cancellation before a commit prevents it. Once persistence starts, write and publication
+ * finish together; a cancelled caller may therefore observe its committed change on reload.
+ * CancellationException always propagates rather than becoming a repository failure.
+ */
 interface DiaryRepository {
     val data: StateFlow<DiarySnapshot>
 

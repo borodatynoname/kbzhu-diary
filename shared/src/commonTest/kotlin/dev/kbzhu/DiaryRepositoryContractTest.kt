@@ -5,6 +5,7 @@ import dev.kbzhu.data.repository.LocalDiaryRepositoryLoader
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.domain.repository.DiaryRepositoryLoader
+import dev.kbzhu.domain.repository.DiaryRepositoryException
 import dev.kbzhu.fakes.InMemoryDiaryRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
@@ -16,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertFailsWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiaryRepositoryContractTest {
@@ -56,6 +58,10 @@ class DiaryRepositoryContractTest {
             repo.deleteEntry(entry.id)
             assertEquals(emptyList(), repo.data.value.entries)
             assertEquals(repo.data.value, observed.last())
+            val beforeInvalidChange = repo.data.value
+            assertFailsWith<DiaryRepositoryException.InvalidInput> { repo.saveFood(name = " ", nutrition = label) }
+            assertFailsWith<DiaryRepositoryException.NotFound> { repo.updatePortion("missing", 50.0) }
+            assertEquals(beforeInvalidChange, repo.data.value)
             observer.cancel()
         }
     }
