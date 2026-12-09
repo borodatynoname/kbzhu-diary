@@ -7,7 +7,8 @@ import dev.kbzhu.domain.model.Sex
 import dev.kbzhu.domain.model.UserProfile
 import dev.kbzhu.domain.model.WeightGoal
 
-import dev.kbzhu.data.*
+import dev.kbzhu.data.repository.LocalDiaryRepository
+import dev.kbzhu.data.local.LocalStorage
 import dev.kbzhu.domain.model.Food
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,13 +32,13 @@ class DiaryRepositoryTest {
 
     @Test fun savesAndRestoresGoalsFoodsAndEntries() = runTest {
         val storage = MemoryStorage()
-        val repo = DiaryRepository.open(storage)
+        val repo = LocalDiaryRepository.open(storage)
         val profile = UserProfile(30, Sex.Male, 180.0, 80.0, ActivityLevel.Light, WeightGoal.Maintain)
         val manual = Nutrition(2300.0, 100.0, 80.0, 270.0)
         repo.saveGoals(profile, manual)
         repo.saveFood(name = " Овсянка ", nutrition = label)
         repo.addEntry(repo.data.value.foods.single().id, today, 50.0)
-        val restored = DiaryRepository.open(storage)
+        val restored = LocalDiaryRepository.open(storage)
         assertEquals(repo.data.value, restored.data.value)
         assertEquals(manual, restored.data.value.target)
         assertEquals(100.0, restored.data.value.totalsOn(today).calories)
@@ -47,7 +48,7 @@ class DiaryRepositoryTest {
     }
 
     @Test fun editsAndDeletesPreserveHistoryAndOtherDays() = runTest {
-        val repo = DiaryRepository.open(MemoryStorage())
+        val repo = LocalDiaryRepository.open(MemoryStorage())
         repo.saveFood(name = "Овсянка", nutrition = label)
         val foodId = repo.data.value.foods.single().id
         repo.addEntry(foodId, today, 50.0)
@@ -66,7 +67,7 @@ class DiaryRepositoryTest {
 
     @Test fun failedWriteDoesNotPublishOrLosePreviousData() = runTest {
         val storage = MemoryStorage()
-        val repo = DiaryRepository.open(storage)
+        val repo = LocalDiaryRepository.open(storage)
         repo.saveFood(name = "First", nutrition = label)
         val before = repo.data.value
         val persisted = storage.content
@@ -80,22 +81,22 @@ class DiaryRepositoryTest {
         for (text in listOf("broken json", "{\"schemaVersion\":2}",
             "{\"foods\":[{\"id\":\"a\",\"name\":\"\",\"per100g\":{\"calories\":0,\"protein\":0,\"fat\":0,\"carbs\":0}}]}")) {
             val storage = MemoryStorage(text)
-            assertFails { DiaryRepository.open(storage) }
+            assertFails { LocalDiaryRepository.open(storage) }
             assertEquals(text, storage.content)
         }
     }
 
     @Test fun concurrentChangesAreSerializedWithoutLostWrites() = runTest {
         val storage = MemoryStorage()
-        val repo = DiaryRepository.open(storage)
+        val repo = LocalDiaryRepository.open(storage)
         (1..25).map { async { repo.saveFood(name = "Food $it", nutrition = label) } }.awaitAll()
         assertEquals(25, repo.data.value.foods.size)
         assertEquals(25, repo.data.value.foods.map { it.id }.distinct().size)
-        assertEquals(repo.data.value, DiaryRepository.open(storage).data.value)
+        assertEquals(repo.data.value, LocalDiaryRepository.open(storage).data.value)
     }
 
     @Test fun invalidChangesLeaveStateUntouched() = runTest {
-        val repo = DiaryRepository.open(MemoryStorage())
+        val repo = LocalDiaryRepository.open(MemoryStorage())
         assertFailsWith<IllegalArgumentException> { repo.saveFood(name = " ", nutrition = label) }
         assertFailsWith<IllegalArgumentException> { repo.saveGoals(null, null) }
         repo.saveFood(name = "Valid", nutrition = label)

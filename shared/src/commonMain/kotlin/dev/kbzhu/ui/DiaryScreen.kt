@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.data.*
+import dev.kbzhu.domain.repository.DiaryRepository
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.DiaryEntry
 import dev.kbzhu.domain.validation.PortionLimits

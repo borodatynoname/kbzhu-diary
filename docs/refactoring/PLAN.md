@@ -163,7 +163,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   Готовность и проверки: в domain нет импортов сериализации, Compose и платформенных API;
   вызывающий код компилируется; проходят тесты образцов хранения и исторических снимков.
 
-- [ ] **R07 — Разделить контракт репозитория и реализацию.**
+- [x] **R07 — Разделить контракт репозитория и реализацию.**
   Зависимости: R06.
   Результат: контракт `DiaryRepository` в domain и реализация `LocalDiaryRepository` в data.
   Явно определить наблюдение, начальную загрузку/повтор и результаты операций изменения.
@@ -426,6 +426,8 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 | R05 | Выполнена, 10 декабря 2026 года | DTO v1 и явные преобразования отделены от моделей; JSON читает/пишет DTO. Все wire-значения полного образца сравниваются с исходным JSON; проверены все значения enum и неизвестные поля. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 35 тестов, 0 ошибок, Android APK и компиляция Kotlin iOS. Исходная точка develop `269d0ef`. | Локальный коммит `add version one storage DTOs and explicit mappings`; публикация ожидается. |
 
 | R06 | Выполнена, 10 декабря 2026 года | Food, DiaryEntry и DiarySnapshot перенесены в domain; дата LocalDate преобразуется в строку только на границе DTO. Все аннотации/импорты сериализации удалены из domain, schemaVersion принадлежит DTO. 35 JVM-тестов, Android debug и компиляция Kotlin iOS прошли; исходные JSON и исторические снимки совместимы. Проверка импортов domain не обнаружила Compose, сериализации и платформенных API. | Локальный коммит `isolate diary domain models from storage format`; R05 `d54ca18`. Публикация ожидается. |
+
+| R07 | Выполнена, 10 декабря 2026 года | DiaryRepository/DiaryRepositoryLoader в domain, LocalDiaryRepository/Loader и LocalStorage в data. Платформы собирают зависимости; UI работает с интерфейсами. saveFood/addEntry/updatePortion возвращают сохранённые сущности; сравнение коллекций для поиска ID удалено. Общий тест контракта выполняется для JSON-реализации и подставной реализации без хранения. 36 JVM-тестов, Android debug и Kotlin iOS compilation прошли. | Локальный коммит `separate diary repository contract and local implementation`; R06 `4337d74`. Публикация ожидается. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.

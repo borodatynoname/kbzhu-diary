@@ -1,7 +1,10 @@
 package dev.kbzhu
 
-import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
 import dev.kbzhu.ui.App
+import dev.kbzhu.data.repository.LocalDiaryRepositoryLoader
 
-fun MainViewController() = ComposeUIViewController { App(remember { IosStorage() }) }
+fun MainViewController(): platform.UIKit.UIViewController {
+    val loader = LocalDiaryRepositoryLoader(IosStorage())
+    return ComposeUIViewController { App(loader) }
+}

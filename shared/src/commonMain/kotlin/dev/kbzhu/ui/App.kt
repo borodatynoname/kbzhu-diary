@@ -17,8 +17,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.data.DiaryRepository
-import dev.kbzhu.data.LocalStorage
+import dev.kbzhu.domain.repository.DiaryRepository
+import dev.kbzhu.domain.repository.DiaryRepositoryLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -29,14 +29,14 @@ import kotlin.time.Clock
 typealias SaveAction = (suspend () -> Unit, () -> Unit) -> Unit
 
 @Composable
-fun App(storage: LocalStorage) {
+fun App(loader: DiaryRepositoryLoader) {
     DiaryTheme {
-        var repository by remember(storage) { mutableStateOf<DiaryRepository?>(null) }
+        var repository by remember(loader) { mutableStateOf<DiaryRepository?>(null) }
         var loadFailed by remember { mutableStateOf(false) }
         var retry by remember { mutableIntStateOf(0) }
-        LaunchedEffect(storage, retry) {
+        LaunchedEffect(loader, retry) {
             loadFailed = false
-            try { repository = DiaryRepository.open(storage) }
+            try { repository = loader.load() }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { loadFailed = true }
         }

@@ -1,7 +1,7 @@
 package dev.kbzhu
 
 import android.content.Context
-import dev.kbzhu.data.LocalStorage
+import dev.kbzhu.data.local.LocalStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

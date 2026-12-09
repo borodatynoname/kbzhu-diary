@@ -12,7 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.data.*
+import dev.kbzhu.domain.repository.DiaryRepository
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.Food
 import dev.kbzhu.domain.model.Nutrition
@@ -58,9 +58,9 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
                     ErrorText(draft.error)
                     Button(onClick = {
                         draft.validated()?.let { (name,nutrition) ->
-                            val previousIds = data.foods.map { it.id }.toSet()
-                            save({ repo.saveFood(name = name,nutrition = nutrition) }, {
-                                selectedId = repo.data.value.foods.firstOrNull { it.id !in previousIds }?.id
+                            var savedFoodId: String? = null
+                            save({ savedFoodId = repo.saveFood(name = name,nutrition = nutrition).id }, {
+                                selectedId = savedFoodId
                                 grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS); draft = FoodDraft(); mode = 0
                             })
                         }
