@@ -1,5 +1,16 @@
 # Roadmap
 
+## Russian GitHub project presentation (2026-12-09)
+
+- [x] Rewrite the root README in Russian with capabilities, launch steps, stack, actual architectural scope, validation, and data boundaries.
+- [x] Capture actual Android/iPhone Home screens and Android Diary/Add/Profile screens with fictional data on isolated QA devices.
+- [x] Add schematic device-frame cover and gallery, local source screenshots, and a reproducible macOS renderer.
+- [x] Inspect generated images and validate the README with GitHub's Markdown API; image links, local paths and menu targets checked.
+- [x] Restore original QA fixtures and display overrides; close only the task's QA devices.
+- [x] Update GitHub About description to Russian and add relevant repository topics; repository stays private.
+- [x] Owner requested the English commit title `format README` for the Russian project overview and device screenshots.
+
+
 ## iOS launcher icon (2026-12-09)
 
 - [x] Diagnose missing iOS AppIcon asset/catalog configuration.

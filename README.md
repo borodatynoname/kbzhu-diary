@@ -1,61 +1,107 @@
-# KBZHU Diary
+<h1 align="center">КБЖУ Дневник</h1>
 
-An offline Kotlin Multiplatform calorie and macronutrient diary for Android and iOS.
-Russian Compose UI, system light/dark theme, reusable foods, daily history, and estimated
-or manual goals. No account, backend, food API, or internet permission.
-Calculated targets are approximate and are not medical advice.
+<p align="center">
+  Дневник питания для Android и iOS.<br>
+  Калории, белки, жиры и углеводы — с локальным хранением и без аккаунта.
+</p>
 
-## Toolchain
+<p align="center">
+  <strong>Kotlin Multiplatform · Compose Multiplatform</strong><br>
+  <a href="#возможности">Возможности</a> ·
+  <a href="#экраны-приложения">Скриншоты</a> ·
+  <a href="#запуск-проекта">Запуск</a> ·
+  <a href="#как-устроен-проект">Архитектура</a>
+</p>
 
-JDK 17; Gradle Wrapper 9.6.0; Kotlin 2.5.0; Compose Multiplatform/Material 3 1.13.0;
-AGP 9.4.1. Dependency and plugin versions are in `gradle/libs.versions.toml`.
-Android: SDK 37.1, build-tools 36, minimum Android 8 (API 26), target API 37.
-iOS: Xcode 27, minimum iOS 16, Apple Silicon simulator or arm64 device.
-See [actual verification status](docs/ROADMAP.md); iOS compilation alone is not an app run.
+![Главная КБЖУ Дневника на Android и iPhone в рамках устройств](docs/images/overview.png)
 
-## Android Studio
+## Возможности
 
-1. Open this repository's root folder as a project and allow Gradle Sync.
-2. Install JDK 17. The tracked `gradle/gradle-daemon-jvm.properties` selects Java 17
-   for the Gradle daemon. In Settings → Build, Execution, Deployment → Build Tools →
-   Gradle, also select JDK 17 for consistency.
-3. Install Android SDK Platform 37.1 and build-tools 36 through SDK Manager if missing.
-   Gradle can also download missing SDK packages when licenses have been accepted.
-4. Choose the `androidApp` run configuration and an API 26+ emulator; click Run.
+Приложение помогает вести дневник питания: создать продукт по данным с упаковки,
+указать массу порции и увидеть, как изменились калории и БЖУ за день.
 
-For terminal builds on macOS:
+| Возможность | Как работает |
+| --- | --- |
+| Суточный прогресс | Калории, остаток до цели, кольцо прогресса и отдельные карточки БЖУ |
+| Дневник по датам | Недельная лента, календарь и записи за выбранный день |
+| Свои продукты | Ручной ввод КБЖУ на 100 г, поиск, повторное использование, редактирование и удаление |
+| Расчёт порции | Пересчёт по массе в граммах, поддержка дробного ввода с точкой или запятой |
+| Гибкие цели | Расчёт по профилю, активности и цели по весу либо собственные значения КБЖУ |
+| Сохранение истории | Изменение или удаление продукта не меняет уже добавленные записи |
+| Светлая и тёмная темы | Интерфейс следует системной теме; подписи и календарь — на русском |
+
+Приложение работает без интернета, регистрации и сервера. Продукты добавляются вручную.
+Расчёт суточной нормы ориентировочный и не заменяет индивидуальные рекомендации специалиста.
+
+## Экраны приложения
+
+![Дневник питания, расчёт порции и настройка целей в рамках Android-устройств](docs/images/screens.png)
+
+На обложке показана главная на обеих платформах; в галерее — дневник, добавление порции
+и ручные цели на Android. Это реальные снимки работающего приложения с вымышленными
+демонстрационными данными. Рамки устройств схематичные.
+
+[Открыть исходные скриншоты](docs/screenshots) · [Как обновить изображения](docs/screenshots/README.md)
+
+## Технологии
+
+| Часть проекта | Технологии |
+| --- | --- |
+| Общий код | Kotlin 2.5.0, Kotlin Multiplatform |
+| Интерфейс Android и iOS | Compose Multiplatform / Material 3 1.13.0 |
+| Состояние и асинхронность | Coroutines, StateFlow |
+| Даты и хранение | kotlinx-datetime, kotlinx-serialization, версионированный локальный JSON |
+| Android | Activity с Compose, Android KMP library plugin, AGP 9.4.1 |
+| iOS | Небольшой SwiftUI-хост, который встраивает общий Compose UIViewController |
+| Сборка | Gradle Wrapper 9.6.0, JDK 17 |
+
+Минимальные версии: **Android 8 / API 26** и **iOS 16**.
+Android собирается с SDK 37.1 и build-tools 36, целевой API — 37.
+Версии зависимостей находятся в [каталоге Gradle](gradle/libs.versions.toml).
+
+## Запуск проекта
+
+Для Android нужны Android Studio, JDK 17 и Android SDK. Для iOS — macOS,
+Xcode 27 и установленный iOS Simulator runtime. В проекте проверен Xcode 27.2.
+
+### Android
+
+1. Открой корневую папку проекта в Android Studio и дождись Gradle Sync.
+2. Выбери **JDK 17** в **Settings → Build, Execution, Deployment → Build Tools → Gradle**.
+   Версия JVM для Gradle также закреплена в `gradle/gradle-daemon-jvm.properties`.
+3. Установи **Android SDK Platform 37.1** и **build-tools 36** через SDK Manager.
+4. Выбери конфигурацию **androidApp**, эмулятор или устройство с API 26+ и нажми **Run**.
+
+Путь к SDK можно указать в локальном `local.properties` через `sdk.dir`.
+Этот файл исключён из Git.
+
+<details>
+<summary>Сборка и запуск Android из терминала на macOS</summary>
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-./gradlew :shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug
+./gradlew :androidApp:assembleDebug
 ./gradlew :androidApp:installDebug
 adb shell am start -n dev.kbzhu.diary/dev.kbzhu.MainActivity
 ```
 
-SDK paths can instead go in ignored `local.properties` (`sdk.dir=...`). Never commit it.
-Build artifacts live outside the checkout, under Gradle User Home, to avoid duplicate
-files introduced in the Documents workspace. Run `./gradlew printBuildPaths` to see
-this checkout's module directories. In the printed Android directory, the APK is
-`outputs/apk/debug/androidApp-debug.apk` and the lint report is `reports/lint-results-debug.html`.
-Android Studio Run and `installDebug` find these paths automatically.
+</details>
 
-## iOS Simulator in Xcode
+### iPhone в симуляторе
 
-1. Install Xcode 27, open it once, accept its license, and install an iOS Simulator runtime.
-2. Verify `xcodebuild -version` points to the new installation. If it does not, choose the
-   new Xcode in Xcode Settings → Locations → Command Line Tools.
-3. Ensure JDK 17 is installed and Android SDK location is configured as above; Gradle
-   configures the whole project even when building just an iOS target.
-4. Open `iosApp/iosApp.xcodeproj`. Select the shared `iosApp` scheme and an iPhone simulator.
-5. Click Run (⌘R). In Xcode 27.2 the simulator window is managed by Device Hub,
-   also available from Xcode → Open Developer Tool → Device Hub. The first build downloads Kotlin/Native dependencies and builds the shared
-   framework through the project's Gradle build phase. Later builds reuse caches.
+1. Установи Xcode 27, открой его, прими лицензию и установи iOS Simulator runtime.
+2. Убедись, что установлены JDK 17 и Android SDK: Gradle конфигурирует весь KMP-проект.
+3. Открой [iosApp/iosApp.xcodeproj](iosApp/iosApp.xcodeproj) в Xcode.
+4. Выбери схему **iosApp** и iPhone-симулятор, например **iPhone 17**.
+5. Нажми **⌘R**. Xcode вызовет Gradle, соберёт общий Kotlin-фреймворк и запустит приложение.
 
-No Apple Developer subscription, signing team, or physical iPhone is required for Simulator.
-A physical iPhone is optional and requires separate signing/device configuration.
+В Xcode 27.2 окно симулятора доступно через **Xcode → Open Developer Tool → Device Hub**.
+Для запуска в симуляторе платная подписка Apple Developer и физический iPhone не нужны.
+После изменений общего Kotlin-кода снова нажми **⌘R**.
 
-For command-line verification:
+<details>
+<summary>Проверка сборки iOS из терминала</summary>
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
@@ -64,36 +110,81 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
   -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
-## Screens
+Эти команды проверяют сборку; для запуска выбери симулятор и нажми **⌘R** в Xcode.
 
-- **Главная**: today's calories, target ring, three macro cards, and recent entries.
-- **Дневник**: Russian week strip/calendar, daily entries, portion editing/deletion.
-- **Добавить еду (+)**: reusable food library, new food per 100 g, then portion preview/save.
-- **Профиль**: grouped profile, activity and weight goal, or manual nutrition targets.
+</details>
 
-The visual rules and reference scope are in [design notes](docs/DESIGN.md).
-Shared UI text lives in `shared/src/commonMain/composeResources/values/strings.xml`;
-platform launcher names use Android strings and iOS InfoPlist.strings.
-The app uses compact layers inside `shared`; see [architectural scope](docs/ARCHITECTURE.md#architectural-scope).
+## Как устроен проект
 
-## Test and explore
+```text
+shared/
+  src/commonMain/       # Общие расчёты, репозиторий и Compose-интерфейс
+  src/commonTest/       # Проверки логики, хранения, ввода и ресурсов
+  src/androidMain/      # Android-адаптер локального хранения
+  src/iosMain/          # iOS-адаптер хранения и Compose UIViewController
+  src/jvmMain/          # Поддержка запуска общих тестов на JVM
+androidApp/             # Android-приложение: Activity, manifest, ресурсы
+iosApp/                # Xcode-проект и SwiftUI-хост
+```
 
-Start with [the short manual checklist](docs/TESTING.md). Common business and repository
-tests run with `./gradlew :shared:jvmTest`, without Xcode. Their reports are under
-`reports/tests/jvmTest/` in the printed shared build directory. The Xcode scheme also includes an end-to-end UI test for a fresh disposable simulator;
-see [test instructions](docs/TESTING.md#ios-ui-automation). An iOS target can compile independently with
-`./gradlew :shared:compileKotlinIosSimulatorArm64`; this does not link or launch the app.
+Внутри `shared` код разделён на `domain`, `data` и `ui`. Расчёты независимы от Compose
+и платформенного хранения. UI получает состояние через StateFlow и вызывает репозиторий
+напрямую. Это компактная слоистая архитектура MVP; отдельных use case и ViewModel-слоёв
+сейчас нет.
 
-Profile and diary are private local JSON files. Android cloud backup/device transfer is
-excluded; iOS system backup may include the data. Uninstalling may remove the diary.
-Editing/deleting a food preserves existing diary snapshots. History uses the current
-saved daily target, not a historical snapshot of past targets.
+Общие тексты интерфейса находятся в
+[composeResources/values/strings.xml](shared/src/commonMain/composeResources/values/strings.xml).
+Swift-код служит точкой входа iOS и мостом к Compose; экраны реализованы на Kotlin.
 
-Build outputs are isolated by checkout path under Gradle User Home, so different
-working copies do not share generated artifacts. Xcode finds the Shared framework
-through `BUILT_PRODUCTS_DIR`; no machine-specific path is committed. Old ignored
-`build` folders inside the checkout are not used by the current build.
+<details>
+<summary>Где находятся результаты сборки</summary>
 
-See [requirements](docs/REQUIREMENTS.md), [architecture and formulas](docs/ARCHITECTURE.md),
-and [agent instructions](AGENTS.md). Read the current [roadmap](docs/ROADMAP.md) before
-continuing work in another session.
+Артефакты намеренно вынесены из checkout в Gradle User Home и разделены по пути
+рабочей копии. Точные каталоги можно узнать командой:
+
+```sh
+./gradlew printBuildPaths
+```
+
+В напечатанном каталоге `androidApp` APK находится по пути
+`outputs/apk/debug/androidApp-debug.apk`, отчёт Lint — `reports/lint-results-debug.html`.
+Android Studio и задачи установки находят эти пути автоматически. Xcode получает
+фреймворк `Shared` через `BUILT_PRODUCTS_DIR`.
+
+</details>
+
+## Проверки
+
+```sh
+./gradlew :shared:jvmTest
+./gradlew :androidApp:assembleDebug :androidApp:lintDebug
+```
+
+На проверке **9 декабря 2026 года** прошли **19 общих JVM-тестов**, сборка Android
+и Lint без замечаний. Также прошли сборка iOS и UI-сценарий в iPhone Simulator:
+профиль, продукт, дробная порция, история, перезапуск, ручные цели и редактирование порции.
+
+В схеме Xcode есть `iosAppUITests`. Запускай его на **отдельном чистом симуляторе**:
+сценарий создаёт тестовые продукты и записи. Подробности и фактические результаты —
+в [чек-листе тестирования](docs/TESTING.md) и [статусе проекта](docs/ROADMAP.md).
+Тесты на JVM и UI-тест iOS — разные наборы проверок.
+
+## Данные и границы MVP
+
+Данные хранятся локально. Android cloud backup и перенос данных исключены;
+системная резервная копия iOS может включать данные приложения. Удаление приложения
+может удалить дневник. История использует текущую сохранённую суточную цель,
+а не отдельную цель для каждого прошлого дня.
+
+В текущий MVP не входят облачная синхронизация, аккаунты, сканирование штрихкодов,
+распознавание еды по фото и внешняя база продуктов.
+
+## Документация
+
+- [Согласованные требования](docs/REQUIREMENTS.md)
+- [Архитектура, формулы и роль Swift-хоста](docs/ARCHITECTURE.md)
+- [Дизайн и поведение экранов](docs/DESIGN.md)
+- [Проверка приложения](docs/TESTING.md)
+- [Ход разработки и результаты проверок](docs/ROADMAP.md)
+
+Подробные технические документы ведутся на английском; главная страница проекта — на русском.
