@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.data.*
+import dev.kbzhu.domain.model.DiarySnapshot
+import dev.kbzhu.domain.model.DiaryEntry
 import dev.kbzhu.domain.validation.PortionLimits
 import dev.kbzhu.presentation.formatting.formatCalories
 import dev.kbzhu.presentation.formatting.formatEditableNumber
@@ -30,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DiaryScreen(
-    data: DiaryData, repo: DiaryRepository, date: LocalDate, today: LocalDate,
+    data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, today: LocalDate,
     selectDate: (LocalDate) -> Unit, openAdd: () -> Unit, busy: Boolean, save: SaveAction,
 ) {
     var datePicker by remember { mutableStateOf(false) }
@@ -103,7 +105,7 @@ internal fun DiaryScreen(
 }
 
 @Composable
-private fun WeekCalendar(data: DiaryData, date: LocalDate, today: LocalDate, selectDate: (LocalDate) -> Unit, openCalendar: () -> Unit, busy: Boolean) {
+private fun WeekCalendar(data: DiarySnapshot, date: LocalDate, today: LocalDate, selectDate: (LocalDate) -> Unit, openCalendar: () -> Unit, busy: Boolean) {
     val start = weekStart(date)
     AppCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

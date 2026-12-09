@@ -8,6 +8,7 @@ import dev.kbzhu.domain.model.UserProfile
 import dev.kbzhu.domain.model.WeightGoal
 
 import dev.kbzhu.data.*
+import dev.kbzhu.domain.model.Food
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest

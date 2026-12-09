@@ -1,6 +1,6 @@
 package dev.kbzhu
 
-import dev.kbzhu.data.DiaryData
+import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.data.local.JsonDiaryCodec
 import dev.kbzhu.domain.model.ActivityLevel
 import dev.kbzhu.domain.model.Sex
@@ -30,7 +30,7 @@ class DiaryCodecTest {
         )
         val goals = mapOf(WeightGoal.Lose to "Lose", WeightGoal.Maintain to "Maintain", WeightGoal.Gain to "Gain")
         for ((sex, sexWire) in sexes) for ((activity, activityWire) in activities) for ((goal, goalWire) in goals) {
-            val snapshot = DiaryData(profile = UserProfile(30, sex, 180.0, 80.0, activity, goal))
+            val snapshot = DiarySnapshot(profile = UserProfile(30, sex, 180.0, 80.0, activity, goal))
             val encoded = JsonDiaryCodec.encode(snapshot)
             val profile = Json.parseToJsonElement(encoded).jsonObject.getValue("profile").jsonObject
             assertEquals(sexWire, profile.getValue("sex").jsonPrimitive.content)
@@ -41,7 +41,7 @@ class DiaryCodecTest {
     }
 
     @Test fun unknownFieldsAreIgnoredButUnknownEnumValuesAreRejected() {
-        assertEquals(DiaryData(), JsonDiaryCodec.decode("""{"futureField": true}"""))
+        assertEquals(DiarySnapshot(), JsonDiaryCodec.decode("""{"futureField": true}"""))
         assertFails { JsonDiaryCodec.decode(Version1DiaryFixtures.CalculatedProfile.replace("Male", "Unknown")) }
     }
 }

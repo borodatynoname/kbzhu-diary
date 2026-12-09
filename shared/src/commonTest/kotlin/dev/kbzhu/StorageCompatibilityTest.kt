@@ -6,7 +6,7 @@ import dev.kbzhu.domain.model.Sex
 import dev.kbzhu.domain.model.UserProfile
 import dev.kbzhu.domain.model.WeightGoal
 
-import dev.kbzhu.data.DiaryData
+import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.data.DiaryRepository
 import dev.kbzhu.data.LocalStorage
 import dev.kbzhu.fixtures.Version1DiaryFixtures
@@ -28,7 +28,7 @@ private class FixtureStorage(var document: String) : LocalStorage {
 class StorageCompatibilityTest {
     @Test fun omittedAndExplicitDefaultsLoadAsAnEmptyDiary() = runTest {
         for (document in listOf(Version1DiaryFixtures.OmittedDefaults, Version1DiaryFixtures.ExplicitDefaults)) {
-            assertEquals(DiaryData(), DiaryRepository.open(FixtureStorage(document)).data.value)
+            assertEquals(DiarySnapshot(), DiaryRepository.open(FixtureStorage(document)).data.value)
         }
     }
 
@@ -54,6 +54,7 @@ class StorageCompatibilityTest {
         assertEquals(Nutrition(2200.125, 120.123456789, 60.007, 240.99999), diary.target)
         val entry = diary.entriesOn(LocalDate(2026, 12, 5)).single()
         assertEquals("fixture-entry", entry.id)
+        assertEquals(LocalDate(2026, 12, 5), entry.date)
         assertEquals("Original oats", entry.foodName)
         assertEquals(37.54321, entry.grams)
         assertEquals(75.08642, entry.nutrition.calories, 1e-12)

@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.data.*
+import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.calculation.estimateTarget
 import dev.kbzhu.domain.model.ActivityLevel
 import dev.kbzhu.domain.model.Sex
@@ -22,7 +23,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ProfileScreen(data: DiaryData, repo: DiaryRepository, busy: Boolean, save: SaveAction) {
+internal fun ProfileScreen(data: DiarySnapshot, repo: DiaryRepository, busy: Boolean, save: SaveAction) {
     val profile = data.profile
     var age by remember(profile) { mutableStateOf(profile?.age?.toString().orEmpty()) }
     var height by remember(profile) { mutableStateOf(profile?.heightCm?.let(::formatEditableNumber).orEmpty()) }

@@ -3,10 +3,8 @@ package dev.kbzhu.domain.model
 import dev.kbzhu.domain.validation.FoodLimits
 import dev.kbzhu.domain.validation.PortionLimits
 import dev.kbzhu.domain.validation.TargetLimits
-import kotlinx.serialization.Serializable
 
 /** Values are kcal and grams. Keep full precision until presentation. */
-@Serializable
 data class Nutrition(val calories: Double, val protein: Double, val fat: Double, val carbs: Double) {
     init {
         require(listOf(calories, protein, fat, carbs).all { it.isFinite() && it >= 0 })
