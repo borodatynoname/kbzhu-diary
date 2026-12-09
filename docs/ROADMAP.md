@@ -4,9 +4,11 @@
 
 Detailed tasks, dependencies, acceptance criteria, and execution evidence are tracked in
 [the refactoring plan](refactoring/PLAN.md). Read it and AGENTS.md before continuing.
-The plan is committed as f4c5c08. Baseline task R01 is complete (23 JVM tests including storage fixtures); implement stage 1 tasks
-R02–R04 on refactoring/stage-1, with a Pull Request targeting develop.
-Keep main unchanged during this stage.
+Stage 1 (R02–R04) and baseline R01 are complete on refactoring/stage-1.
+Validation: 32 JVM tests; Android debug build/Lint and frozen-v1 runtime checks;
+iOS Simulator app build and one passing XCTest UI flow.
+[Pull Request #1](https://github.com/borodatynoname/kbzhu-diary/pull/1) targets develop.
+Main and develop remain at f4c5c08 until the owner merges the PR. Stage 2 has not started.
 
 
 ## Russian GitHub project presentation (2026-12-09)

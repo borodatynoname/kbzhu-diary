@@ -1,10 +1,12 @@
 # План рефакторинга
 
-Дата создания: 9 декабря 2026 года. Статус: **R01 и реализация этапа 1 (R02–R04) завершены; итоговая проверка и PR в работе**.
+Дата создания: 9 декабря 2026 года. Статус: **R01 и этап 1 (R02–R04) выполнены и проверены; PR №1 открыт в develop**.
 
 Рабочий процесс: `main` → `develop` → `refactoring/stage-N`, где N — номер этапа.
 Для этапа 1 используется `refactoring/stage-1`; Pull Request открывается в `develop`.
 Самостоятельно сливать PR в `develop` или изменять `main` не требуется.
+
+PR этапа 1: [№1 — domain, правила и форматирование](https://github.com/borodatynoname/kbzhu-diary/pull/1).
 
 Этот файл — основной источник сведений о ходе рефакторинга. Перед началом или
 возобновлением работы прочитай его вместе с [AGENTS.md](../../AGENTS.md).
@@ -411,13 +413,15 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 | --- | --- | --- | --- |
 | R00 | Выполнена, 9 декабря 2026 года | Созданы план и правила ведения прогресса; проверены идентификаторы, зависимости и локальные ссылки. По просьбе владельца план переведён на русский с сохранением всех задач и отметок. Код приложения не изменён. | План сохранён владельцем в коммите `f4c5c08` (`add refactoring plan`). |
 
-| R01 | Выполнена, 9 декабря 2026 года | Исходная точка `f4c5c08`: 19 JVM-тестов, Android debug/Lint и компиляция Kotlin iOS Simulator прошли. Добавлены 4 неизменяемых вымышленных JSON-образца версии 1 и 4 проверки загрузки/точности/истории/обратной записи; `:shared:jvmTest` — 23 теста, 0 ошибок. Это проверка компиляции iOS, не новый запуск приложения. | Ветки `develop` и `refactoring/stage-1` созданы; develop опубликована. Локальный коммит `2d37e48`; владелец разрешил автономное выполнение этапа и коммиты. |
+| R01 | Выполнена, 9 декабря 2026 года | Исходная точка `f4c5c08`: 19 JVM-тестов, Android debug/Lint и компиляция Kotlin iOS Simulator прошли. Добавлены 4 неизменяемых вымышленных JSON-образца версии 1 и 4 проверки загрузки/точности/истории/обратной записи; `:shared:jvmTest` — 23 теста, 0 ошибок. Это проверка компиляции iOS, не новый запуск приложения. | Ветки `develop` и `refactoring/stage-1` созданы; develop опубликована. Коммит `2d37e48`, опубликован в ветке этапа; PR №1. Владелец разрешил автономную работу. |
 
-| R02 | Выполнена, 9 декабря 2026 года | Модели разделены в `domain/model`, расчёт — в `domain/calculation`; парсер временно в отдельном `domain/DecimalParser.kt` до R04. Имена UserProfile, ActivityLevel, WeightGoal; wire-значения enum сохранены. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 23 теста, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | Отдельный коммит `separate nutrition domain models and calculations`; публикация после завершения этапа. |
+| R02 | Выполнена, 9 декабря 2026 года | Модели разделены в `domain/model`, расчёт — в `domain/calculation`; парсер временно в отдельном `domain/DecimalParser.kt` до R04. Имена UserProfile, ActivityLevel, WeightGoal; wire-значения enum сохранены. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 23 теста, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | Коммит `acc09a0`, опубликован в ветке этапа; PR №1. |
 
-| R03 | Выполнена, 9 декабря 2026 года | Ограничения выделены в `domain/validation`, коэффициенты — в `domain/policy`. Domain, репозиторий и UI используют общие ограничения. Добавлены проверки границ, допусков Double, коэффициентов и соответствия текстовых подсказок. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 29 тестов, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | R02: `acc09a0`. Отдельный коммит `extract nutrition policies and validation limits`; публикация после этапа. |
+| R03 | Выполнена, 9 декабря 2026 года | Ограничения выделены в `domain/validation`, коэффициенты — в `domain/policy`. Domain, репозиторий и UI используют общие ограничения. Добавлены проверки границ, допусков Double, коэффициентов и соответствия текстовых подсказок. `:shared:jvmTest :androidApp:assembleDebug :shared:compileKotlinIosSimulatorArm64` прошли: 29 тестов, 0 ошибок; Android APK собран, Kotlin iOS скомпилирован. | Коммит `4baefc2`, опубликован в ветке этапа; PR №1. |
 
-| R04 | Выполнена, 10 декабря 2026 года | Парсер перенесён в `presentation/input`, форматирование — в `presentation/formatting`; функции parseDecimalInput, formatCalories, formatGrams, formatEditableNumber. Парсер больше не входит в domain; изменяемый ввод не использует округление отображения. Добавлены отдельные тесты парсера/форматирования; `:shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug :shared:compileKotlinIosSimulatorArm64` прошли: 32 теста, 0 ошибок; Lint без замечаний. Итоговые runtime/UI-проверки записываются отдельно ниже. | R03: `4baefc2`. Отдельный коммит `move decimal input and nutrition formatting into presentation`. |
+| R04 | Выполнена, 10 декабря 2026 года | Парсер перенесён в `presentation/input`, форматирование — в `presentation/formatting`; функции parseDecimalInput, formatCalories, formatGrams, formatEditableNumber. Парсер больше не входит в domain; изменяемый ввод не использует округление отображения. Добавлены отдельные тесты парсера/форматирования; `:shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug :shared:compileKotlinIosSimulatorArm64` прошли: 32 теста, 0 ошибок; Lint без замечаний. Итоговые runtime/UI-проверки записываются отдельно ниже. | Коммит `b6028af`, опубликован в ветке этапа; PR №1. |
+
+| Проверка этапа 1 | Выполнена, 10 декабря 2026 года | Итог: 32 JVM-теста, 0 ошибок; Android debug/Lint без замечаний и Kotlin iOS Simulator compilation прошли. На отдельном Android QA загружен исходный v1 JSON, проверены точность ручных целей/порции, история, запрет нулевой порции и ввод с запятой; исходные QA-данные восстановлены. Xcode app build + XCTest UI-сценарий iPhone 17/iOS 27.2: 1 тест, 0 ошибок (`/private/tmp/kbzhu-stage1-ui-verified.xcresult`). В XCTest устранено обращение к исчезнувшему при показе клавиатуры accessibility-элементу: клавиатура закрывается перед поиском следующего поля, наличие проверяется перед повторным чтением геометрии. Это поддержка проверки текущего этапа; задачи R30/R31 всего рефакторинга остаются невыполненными. | Итоговая проверка и документация входят в отдельный завершающий коммит PR №1. Слияние не выполнялось. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.
