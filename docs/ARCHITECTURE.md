@@ -13,6 +13,38 @@ uses the supported Android KMP library plugin instead of the legacy application 
 Compose shares UI as well as business logic; native SwiftUI/Android UI would duplicate
 screens. Simple screen state and constructor injection avoid navigation/DI frameworks.
 
+## Architectural scope
+
+This MVP uses a small layered structure, not strict Clean Architecture. The dependency
+flow is `ui -> data -> domain`; the pure domain package has no Compose or persistence
+imports. Screens currently invoke the concrete repository and consume its StateFlow.
+The persisted food/entry models live in data. There is no domain repository interface,
+use-case layer, or per-screen ViewModel. These are deliberate limits of the current
+implementation, not a claim that full Clean Architecture has been implemented.
+
+The `jvm` target runs shared tests; its source set supplies the calendar locale needed
+to compile the shared UI. The Android/iOS source sets contain real platform adapters.
+`iosApp` is an Xcode host, not a Gradle module. Only `shared` and `androidApp` are Gradle
+modules, and both are required. Generated build directories are not source modules.
+
+## UI strings
+
+Common UI text, validation errors, accessibility descriptions, date arrays, and formatted
+nutrition labels are defined in `shared/src/commonMain/composeResources/values/strings.xml`.
+Russian is the default resource language because the agreed app is Russian-only.
+The Android KMP target explicitly enables `androidResources` so shared resources
+are packaged into the APK, not only generated as Kotlin accessors.
+Compose generates `dev.kbzhu.resources.Res`; composables use `stringResource` and
+`stringArrayResource`. Event handlers store a StringResource for errors, which the UI
+resolves when rendering; suspend snackbar work uses `getString`. Domain exceptions
+remain developer diagnostics and are not displayed directly to the user.
+
+Launcher names use the platform's native resources: Android `res/values/strings.xml`
+and iOS localized `InfoPlist.strings`. Both iOS host locales retain the Russian app name.
+Test fixtures and expected UI labels intentionally remain literals in tests.
+See the official [Compose resources guide](https://kotlinlang.org/docs/multiplatform/compose-multiplatform-resources-usage.html)
+and [Android KMP resource setup](https://developer.android.com/kotlin/multiplatform/plugin).
+
 ## Data and state
 Immutable serializable models, pure calculation/validation functions, one repository
 publishing StateFlow, and a small Compose root. Writes are serialized by a Mutex and
@@ -25,8 +57,7 @@ Diary records snapshot food data. IDs are generated independently of list positi
 Verified against published Maven metadata and official documentation on 2026-12-05:
 Kotlin/Compose compiler 2.5.0, Compose Multiplatform and explicit Material 3 1.13.0, AGP 9.4.1,
 Gradle 9.6.0, JDK 17; Android compile 37.1 / target 37, minimum 26; iOS minimum 16.
-Kotlin compatibility lists Xcode 27.0 for Kotlin 2.5.0. Installed Xcode 14.2
-is insufficient; the owner will install Xcode 27. No downgrade to obsolete KMP.
+Kotlin compatibility lists Xcode 27.0 for Kotlin 2.5.0. Xcode 27.2 is installed and was used for simulator builds and UI verification.
 
 Sources: [KMP compatibility](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html),
 [Compose compatibility](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html),

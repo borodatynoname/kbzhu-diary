@@ -35,7 +35,9 @@ Estimates are approximate. All writes happen locally; no network or account is n
 `./gradlew :shared:jvmTest` covers formula reference values and activity/goal policies,
 portion precision, invalid/edge inputs, decimal comma, persistence round-trip, historical
 snapshots, isolated days, failed writes, corrupt/future storage, concurrent changes,
-and lossless values when editing existing nutrition inputs.
+and lossless values when editing existing nutrition inputs. Resource checks load the
+actual Compose resource bundle and verify formatted percentages, decimal values,
+macro placeholders, and Russian month/week arrays.
 
 See ROADMAP for checks actually executed; this checklist is not a claim that every
 platform/device combination has been tested.

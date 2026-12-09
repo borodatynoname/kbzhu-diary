@@ -1,6 +1,21 @@
 # Roadmap
 
-## Current stage: reference-inspired UI redesign
+## Completed project cleanup (2026-12-09)
+
+- [x] Owner approved the two pending redesign commit messages; published `4d55ef8` and `696651c`.
+- [x] Move common UI copy, errors, accessibility labels, dates, and formatted values to Compose string resources.
+- [x] Move native launcher names to Android strings / iOS InfoPlist.strings.
+- [x] Remove unused nutritionText helper and unused import; remove obsolete ignored shared/build and androidApp/build directories.
+- [x] Audit modules: shared and androidApp are required Gradle modules; iosApp is required Xcode host; JVM is the test target. No empty source modules found.
+- [x] Owner explicitly approved changing Studio's generated daemon JDK 25 settings to tracked JDK 17 criteria. Preserve the existing parallel-sync preference.
+- [x] Document actual layered architecture and its limits rather than describe it as strict Clean Architecture.
+- [x] Android debug APK and zero-issue Lint passed on JDK 17; 19 JVM tests passed (including 2 resource-loading/formatting tests).
+- [x] Android QA launch verified bundled strings, Russian date, 1368/1900 kcal = 72%, resource-based validation and decimal-comma portion editing. APK contains strings.commonMain.cvr.
+- [x] iOS final build and complete UI scenario passed with zero failures, including the localized launcher name. Result: /private/tmp/kbzhu-cleanup-20261209-verified.xcresult.
+- [x] XCTest helper now waits for stable control geometry and explicitly dismisses a visible keyboard before locating action buttons; it checks keyboard visibility rather than the presence of an offscreen AX node.
+- [x] Owner approved both exact cleanup commit messages. Resource migration committed as `a25c8f5`; configuration and documentation use `chore: align Gradle JDK and document project structure`.
+
+## Completed reference-inspired UI redesign
 
 - [x] Locate relocated checkout: /Users/kirillbalobaev/AndroidStudioProjects/KMP PET PROJECT.
 - [x] Preserve Android Studio changes in gradle.properties and gradle/gradle-daemon-jvm.properties; exclude them from redesign commits.
@@ -13,7 +28,7 @@
 - [x] Android light/dark screenshots inspected at normal and compact 360×640 dp size; display overrides restored.
 - [x] iOS XCTest: profile 2136 kcal, food creation, 37.5 g / 75 kcal, past-week navigation, relaunch, manual 1900 kcal goals, portion edit to 684 g / 1368 kcal / 72%; keyboard dismissal checked. One end-to-end test passed with zero failures.
 - [x] iOS final Home light/dark screenshots inspected; system appearance restored to light.
-- [ ] Owner approves screen/navigation and documentation commit messages; then publish.
+- [x] Owner approved screen/navigation and documentation commit messages; published 2026-12-09.
 
 The checks below describe the earlier MVP and are retained as a historical baseline.
 Current redesign results are listed above. iOS UI testing now uses XCTest because native

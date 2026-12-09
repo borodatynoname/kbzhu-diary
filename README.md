@@ -16,7 +16,9 @@ See [actual verification status](docs/ROADMAP.md); iOS compilation alone is not 
 ## Android Studio
 
 1. Open this repository's root folder as a project and allow Gradle Sync.
-2. In Settings → Build, Execution, Deployment → Build Tools → Gradle, select JDK 17.
+2. Install JDK 17. The tracked `gradle/gradle-daemon-jvm.properties` selects Java 17
+   for the Gradle daemon. In Settings → Build, Execution, Deployment → Build Tools →
+   Gradle, also select JDK 17 for consistency.
 3. Install Android SDK Platform 37.1 and build-tools 36 through SDK Manager if missing.
    Gradle can also download missing SDK packages when licenses have been accepted.
 4. Choose the `androidApp` run configuration and an API 26+ emulator; click Run.
@@ -70,6 +72,9 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
 - **Профиль**: grouped profile, activity and weight goal, or manual nutrition targets.
 
 The visual rules and reference scope are in [design notes](docs/DESIGN.md).
+Shared UI text lives in `shared/src/commonMain/composeResources/values/strings.xml`;
+platform launcher names use Android strings and iOS InfoPlist.strings.
+The app uses compact layers inside `shared`; see [architectural scope](docs/ARCHITECTURE.md#architectural-scope).
 
 ## Test and explore
 
