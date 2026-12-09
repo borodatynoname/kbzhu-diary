@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current stage: incremental architecture refactoring
+
+Detailed tasks, dependencies, acceptance criteria, and execution evidence are tracked in
+[the refactoring plan](refactoring/PLAN.md). Read it and AGENTS.md before continuing.
+The plan/tracking setup is complete; implementation refactoring has not started.
+
+
 ## Russian GitHub project presentation (2026-12-09)
 
 - [x] Rewrite the root README in Russian with capabilities, launch steps, stack, actual architectural scope, validation, and data boundaries.

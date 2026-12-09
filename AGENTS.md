@@ -1,6 +1,7 @@
 # Agent instructions
 
-Read this file and the current stage in docs/ROADMAP.md first. Load only relevant files.
+Read this file and the current stage in docs/ROADMAP.md first. For refactoring work, also
+read docs/refactoring/PLAN.md before starting or resuming. Load only relevant files.
 
 ## Product and architecture
 - Implement only the agreed MVP in docs/REQUIREMENTS.md.
@@ -8,17 +9,36 @@ Read this file and the current stage in docs/ROADMAP.md first. Load only relevan
 - Keep domain calculations pure in shared/commonMain and cover them in commonTest.
 - Use the version catalog, stable compatible dependencies, and Gradle Wrapper.
 - Use constructor injection; avoid unnecessary modules, frameworks, and abstractions.
-- UI is Russian; code, documentation, and commit messages are English.
+- UI, the root README, and docs/refactoring/PLAN.md are Russian; source code, other technical documentation, and commit messages are English.
 - Do not log personal data or commit credentials, local configuration, or build outputs.
 
 ## Workflow
-- Before EVERY commit, show its scope and exact Conventional Commit message to the owner.
+- Before EVERY commit, show its scope and exact English message to the owner.
+  Use messages without type prefixes such as feat:, docs:, or chore:, per the owner's preference.
   Commit only after explicit approval of that message. Never bundle unrelated work.
 - Use main for this new repository. Never force-push or overwrite existing work.
 - Before pushing, verify remote URL, authenticated owner, and repository privacy.
 - Keep ROADMAP current, distinguish Android and iOS checks, and never claim unrun checks.
 - No extra agents unless explicitly requested or substantially necessary and permitted.
 - Use focused checks while implementing; run full checks after meaningful stages.
+
+## Refactoring plan and progress
+
+- Keep the incremental refactoring plan in docs/refactoring/PLAN.md. It is the source
+  of truth for refactoring tasks; ROADMAP contains only the high-level status/link.
+- Before changing implementation code, select a ready unchecked task and record it
+  in the plan's execution log. Respect the listed dependencies and task boundaries.
+- Update the plan as work proceeds and at every handoff. Mark a task [x] only after
+  its deliverable and acceptance checks are complete; record actual commands/results,
+  Android/iOS coverage, and any remaining limits. Never mark planned/unrun checks as done.
+- Keep incomplete tasks unchecked, documenting the blocker and next action. Revise
+  dependencies and explain any scope change in the execution log.
+- Keep each task independently buildable. Update callers/tests in the same task and
+  explicitly track removal of any temporary compatibility adapters.
+- Make small coherent commits as tasks are completed; obtain approval for each exact
+  message. Track pending approval and publication separately from implementation status.
+- Preserve the existing storage schema/data, calculation behavior, and UI during this
+  refactor. The plan describes the target architecture, not the current implementation.
 
 ## Build outputs
 Generated artifacts live outside the checkout under Gradle User Home to avoid duplicate
