@@ -6,8 +6,10 @@ coroutines = "1.11.0"
 serialization = "1.13.0"
 datetime = "0.8.0"
 activity = "1.13.0"
+navigationevent = "1.1.1"
 
 [libraries]
+navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }

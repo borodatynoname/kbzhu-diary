@@ -9,6 +9,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.domain.Nutrition
@@ -76,7 +80,7 @@ internal fun <T> SegmentedOptions(value: T, values: List<T>, text: (T) -> String
         Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             values.forEach { option ->
                 val selected = option == value
-                TextButton(onClick = { onChange(option) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                TextButton(onClick = { onChange(option) }, enabled = enabled, modifier = Modifier.weight(1f).heightIn(min = 44.dp).semantics { this.selected = selected; role = Role.RadioButton },
                     shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
                     colors = ButtonDefaults.textButtonColors(
                         containerColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,

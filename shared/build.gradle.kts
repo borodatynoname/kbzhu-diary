@@ -27,6 +27,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(compose.runtime)
+            implementation(libs.navigationevent.compose)
             implementation(compose.foundation)
             implementation(libs.compose.material3)
             implementation(compose.ui)

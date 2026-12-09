@@ -7,10 +7,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.data.DiaryRepository
 import dev.kbzhu.data.LocalStorage
@@ -25,14 +27,7 @@ typealias SaveAction = (suspend () -> Unit, () -> Unit) -> Unit
 
 @Composable
 fun App(storage: LocalStorage) {
-    val colors = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFFA8D5BA), onPrimary = Color(0xFF103823),
-            primaryContainer = Color(0xFF284E37), onPrimaryContainer = Color(0xFFD8EBDC),
-            secondaryContainer = Color(0xFF344A3B), onSecondaryContainer = Color(0xFFD8EBDC))
-        else lightColorScheme(primary = Color(0xFF35674A), primaryContainer = Color(0xFFD8EBDC),
-            onPrimaryContainer = Color(0xFF173B27), secondary = Color(0xFF47634E),
-            secondaryContainer = Color(0xFFDCE9DC), onSecondaryContainer = Color(0xFF173B27),
-            surface = Color(0xFFF9FAF6), surfaceContainer = Color(0xFFF0F4ED), background = Color(0xFFF9FAF6))
-    MaterialTheme(colorScheme = colors) {
+    DiaryTheme {
         var repository by remember(storage) { mutableStateOf<DiaryRepository?>(null) }
         var loadFailed by remember { mutableStateOf(false) }
         var retry by remember { mutableIntStateOf(0) }
@@ -63,6 +58,7 @@ fun App(storage: LocalStorage) {
 private fun DiaryApp(repo: DiaryRepository) {
     val data by repo.data.collectAsState()
     var page by rememberSaveable { mutableIntStateOf(0) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -95,25 +91,45 @@ private fun DiaryApp(repo: DiaryRepository) {
             }
         }
     }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = adding || page != 0,
+    ) {
+        if (!busy) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+            if (adding) adding = false else page = 0
+        }
+    }
     Scaffold(
         modifier = Modifier.pointerInput(Unit) {
             detectTapGestures(onTap = { focusManager.clearFocus(); keyboard?.hide() })
         },
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            if (!adding && page != 2) FloatingActionButton(
+                onClick = { if (!busy) { if (page == 0) selectedDate = today; adding = true } },
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = MaterialTheme.shapes.large,
+            ) { LineIcon(AppIcon.Plus, "Добавить еду", Modifier.size(28.dp)) }
+        },
         bottomBar = {
-            NavigationBar {
-                listOf("Дневник" to "◷", "Продукты" to "☷", "Профиль" to "○").forEachIndexed { index, item ->
+            if (!adding) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                listOf("Главная" to AppIcon.Home, "Дневник" to AppIcon.Journal, "Профиль" to AppIcon.Profile).forEachIndexed { index, item ->
                     NavigationBarItem(selected = page == index, onClick = { if (!busy) page = index },
-                        icon = { Text(item.second) }, label = { Text(item.first) })
+                        icon = { LineIcon(item.second) }, label = { Text(item.first) },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary))
                 }
             }
         },
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            when (page) {
-                0 -> DiaryScreen(data, repo, selectedDate, today, { selectedDate = it }, { page = 1 }, { page = 2 }, busy, save)
-                1 -> FoodsScreen(data, repo, busy, save)
+            if (adding) AddFoodScreen(data, repo, selectedDate, busy, save, { adding = false }, { page = 1; adding = false })
+            else when (page) {
+                0 -> DashboardScreen(data, today, { page = 2 }, { selectedDate = today; page = 1 }, { selectedDate = today; adding = true })
+                1 -> DiaryScreen(data, repo, selectedDate, today, { selectedDate = it }, { adding = true }, busy, save)
                 else -> ProfileScreen(data, repo, busy, save)
             }
         }
