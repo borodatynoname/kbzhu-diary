@@ -1,5 +1,13 @@
 # Roadmap
 
+## iOS launcher icon (2026-12-09)
+
+- [x] Diagnose missing iOS AppIcon asset/catalog configuration.
+- [x] Add an opaque 1024×1024 AppIcon based on the existing Android launcher artwork.
+- [x] Connect Assets.xcassets and AppIcon in both Debug and Release settings.
+- [x] Simulator Debug build passed; compiled iPhone/iPad icon metadata and PNGs verified; installed on the isolated QA simulator without uninstalling its data.
+- [x] Owner approved exact commit message `add missing iOS app icon`.
+
 ## Completed project cleanup (2026-12-09)
 
 - [x] Owner approved the two pending redesign commit messages; published `4d55ef8` and `696651c`.
