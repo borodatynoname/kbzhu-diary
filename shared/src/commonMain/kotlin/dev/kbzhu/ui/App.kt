@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.domain.repository.DiaryRepository
+import dev.kbzhu.domain.usecase.LoadDiaryUseCase
+import dev.kbzhu.domain.usecase.ObserveDiaryUseCase
 import dev.kbzhu.domain.repository.DiaryRepositoryException
 import dev.kbzhu.presentation.error.messageResource
 import org.jetbrains.compose.resources.StringResource
@@ -33,13 +35,14 @@ typealias SaveAction = (suspend () -> Unit, () -> Unit) -> Unit
 
 @Composable
 fun App(loader: DiaryRepositoryLoader) {
+    val loadDiary = remember(loader) { LoadDiaryUseCase(loader) }
     DiaryTheme {
         var repository by remember(loader) { mutableStateOf<DiaryRepository?>(null) }
         var loadError by remember(loader) { mutableStateOf<StringResource?>(null) }
         var retry by remember { mutableIntStateOf(0) }
         LaunchedEffect(loader, retry) {
             loadError = null
-            try { repository = loader.load() }
+            try { repository = loadDiary() }
             catch (e: CancellationException) { throw e }
             catch (e: DiaryRepositoryException) { loadError = e.messageResource() }
             catch (_: Exception) { loadError = Res.string.load_error_hint }
@@ -63,7 +66,8 @@ fun App(loader: DiaryRepositoryLoader) {
 
 @Composable
 private fun DiaryApp(repo: DiaryRepository) {
-    val data by repo.data.collectAsState()
+    val diary = remember(repo) { ObserveDiaryUseCase(repo)() }
+    val data by diary.collectAsState()
     var page by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }

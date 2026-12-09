@@ -1,7 +1,7 @@
 package dev.kbzhu.domain.model
 
 import dev.kbzhu.domain.validation.FoodLimits
-import dev.kbzhu.domain.validation.PortionLimits
+import dev.kbzhu.domain.validation.validatePortionMass
 import dev.kbzhu.domain.validation.TargetLimits
 
 /** Values are kcal and grams. Keep full precision until presentation. */
@@ -15,7 +15,7 @@ data class Nutrition(val calories: Double, val protein: Double, val fat: Double,
     )
 
     fun portion(grams: Double): Nutrition {
-        require(grams.isFinite() && grams > 0 && grams <= PortionLimits.MAX_MASS_GRAMS)
+        validatePortionMass(grams)
         val scale = grams / FoodLimits.REFERENCE_MASS_GRAMS
         return Nutrition(calories * scale, protein * scale, fat * scale, carbs * scale)
     }

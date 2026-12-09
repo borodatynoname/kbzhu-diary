@@ -64,7 +64,9 @@ final class NutritionFlowTests: XCTestCase {
         tap("Дневник")
         tap("Изменить порцию")
         fill("Масса порции, г", "684")
-        tap("Сохранить")
+        // An outside keyboard-dismiss tap would cancel this modal. Its save button
+        // is above the keyboard and the successful action dismisses both.
+        tap("Сохранить", dismissKeyboard: false)
         expect("1368 ккал")
         tap("Главная")
         expect("Цель 1900 ккал")
@@ -100,24 +102,35 @@ final class NutritionFlowTests: XCTestCase {
     }
 
     private var keyboardIsVisible: Bool {
-        app.keyboards.firstMatch.exists && app.keyboards.firstMatch.frame.minY < app.frame.maxY
-    }
-
-    private func dismissKeyboardIfVisible() {
-        if keyboardIsVisible {
-            // Tap outside the form before locating a button: keyboard dismissal changes
-            // Compose layout, while XCTest may retain the keyboard's offscreen AX node.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.12)).tap()
-            let hidden = NSPredicate { _, _ in !self.keyboardIsVisible }
-            expectation(for: hidden, evaluatedWith: app)
-            waitForExpectations(timeout: 5)
+        app.keyboards.allElementsBoundByIndex.contains { keyboard in
+            keyboard.exists && keyboard.frame.intersects(app.frame) && keyboard.isHittable
         }
     }
 
-    private func tap(_ label: String) {
-        dismissKeyboardIfVisible()
+    private func dismissKeyboardIfVisible() {
+        // A keyboard/layout transition can consume the first background tap. Retry only
+        // this harmless gesture, never the action button or a persistence operation.
+        for _ in 0..<3 {
+            if !keyboardIsVisible { return }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.12)).tap()
+            let hidden = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in !self.keyboardIsVisible }, object: app
+            )
+            if XCTWaiter.wait(for: [hidden], timeout: 2) == .completed { return }
+        }
+        XCTAssertFalse(keyboardIsVisible, "The keyboard did not close after background taps")
+    }
+
+    private func tap(_ label: String, dismissKeyboard: Bool = true) {
+        if dismissKeyboard { dismissKeyboardIfVisible() }
         let target = element(label)
         reveal(target)
+        // Revealing a control may overlap a delayed keyboard appearance after typing.
+        // Dismiss again before resolving the button's final geometry; never retry the action itself.
+        if dismissKeyboard {
+            dismissKeyboardIfVisible()
+            reveal(target)
+        }
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
