@@ -12,6 +12,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.kbzhu.domain.usecase.SaveFoodUseCase
+import dev.kbzhu.domain.usecase.DeleteFoodUseCase
 import dev.kbzhu.domain.repository.DiaryRepository
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.Food
@@ -29,6 +31,8 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
+    val saveFood = remember(repo) { SaveFoodUseCase(repo) }
+    val deleteFood = remember(repo) { DeleteFoodUseCase(repo) }
     var mode by rememberSaveable { mutableIntStateOf(if (data.foods.isEmpty()) 1 else 0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf(formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS)) }
@@ -59,7 +63,7 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
                     Button(onClick = {
                         draft.validated()?.let { (name,nutrition) ->
                             var savedFoodId: String? = null
-                            save({ savedFoodId = repo.saveFood(name = name,nutrition = nutrition).id }, {
+                            save({ savedFoodId = saveFood(name = name,nutrition = nutrition).id }, {
                                 selectedId = savedFoodId
                                 grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS); draft = FoodDraft(); mode = 0
                             })
@@ -123,13 +127,13 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
         AlertDialog(onDismissRequest = { if (!busy) editing = null },title = { Text(stringResource(Res.string.edit_food)) },
             text = { Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(12.dp)) { FoodInputs(editDraft,!busy); ErrorText(editDraft.error) } },
             confirmButton = { TextButton(onClick = {
-                editDraft.validated()?.let { (name,nutrition) -> save({ repo.saveFood(food.id,name,nutrition) },{ editing = null }) }
+                editDraft.validated()?.let { (name,nutrition) -> save({ saveFood(food.id,name,nutrition) },{ editing = null }) }
             },enabled = !busy) { Text(stringResource(Res.string.save)) } },
             dismissButton = { TextButton(onClick = { editing = null },enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
     }
     deleting?.let { food ->
         ConfirmDelete(stringResource(Res.string.delete_food_title),stringResource(Res.string.delete_food_message, food.name),busy,
-            { deleting = null },{ save({ repo.deleteFood(food.id) },{ deleting = null }) })
+            { deleting = null },{ save({ deleteFood(food.id) },{ deleting = null }) })
     }
 }
 
