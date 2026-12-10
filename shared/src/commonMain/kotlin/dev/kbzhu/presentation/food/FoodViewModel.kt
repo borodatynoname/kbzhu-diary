@@ -45,6 +45,26 @@ internal class FoodViewModel(
         if (pendingEntry) mutations.success(EffectAction.Added, Res.string.interrupted_diary_save)
         viewModelScope.launch { diary.collect { refresh() } }
     }
+    fun onEvent(event: FoodEvent) {
+        when (event) {
+            is FoodEvent.Mode -> setMode(event.value)
+            is FoodEvent.Search -> setSearch(event.value)
+            is FoodEvent.Select -> selectFood(event.id)
+            is FoodEvent.Grams -> setGrams(event.value)
+            is FoodEvent.Name -> setName(event.value)
+            is FoodEvent.Nutrient -> setNutrition(event.field, event.value)
+            is FoodEvent.Edit -> editFood(event.id)
+            is FoodEvent.EditName -> editName(event.value)
+            is FoodEvent.EditNutrient -> editNutrition(event.field, event.value)
+            is FoodEvent.Delete -> requestDelete(event.id)
+            FoodEvent.SaveNew -> saveNewFood()
+            FoodEvent.AddEntry -> addSelected()
+            FoodEvent.SaveEdit -> saveEdit()
+            FoodEvent.DismissEdit -> dismissEdit()
+            FoodEvent.ConfirmDelete -> confirmDelete()
+            FoodEvent.DismissDelete -> dismissDelete()
+        }
+    }
     fun consumeEffect(id: Long) = mutations.consume(id)
     fun setDate(date: LocalDate) { mutableState.update { it.copy(date = date) } }
     fun setMode(mode: FoodInputMode) { if (!mutations.busy && !state.value.completed) update { copy(mode = mode, selectedId = null, portionError = null) } }

@@ -1,0 +1,117 @@
+package dev.kbzhu.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.kbzhu.presentation.food.*
+import dev.kbzhu.presentation.input.NutritionField
+import dev.kbzhu.presentation.formatting.formatCalories
+import dev.kbzhu.presentation.formatting.formatGrams
+import dev.kbzhu.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close: () -> Unit) {
+    val mode = state.mode
+    val selected = state.selected
+    val busy = state.busy
+    val date = state.date
+    val foods = state.foods
+    val draft = state.newFood
+    val scroll = rememberLazyListState()
+    LaunchedEffect(mode, state.selectedId) { scroll.scrollToItem(0) }
+    LazyColumn(Modifier.fillMaxSize().imePadding(), state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconButton(onClick = close, enabled = !busy) { LineIcon(AppIcon.Back,stringResource(Res.string.close_add)) }
+                ScreenHeading(stringResource(Res.string.add_food), dateLabel(date))
+            }
+        }
+        item { SegmentedOptions(mode,FoodInputMode.entries,{ if (it == FoodInputMode.Library) stringResource(Res.string.my_foods) else stringResource(Res.string.new_food) },{ onEvent(FoodEvent.Mode(it)) },!busy) }
+        if (mode == FoodInputMode.Create) {
+            item {
+                AppCard {
+                    Text(stringResource(Res.string.new_food),style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(Res.string.food_create_hint),color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FoodInputs(draft,{ onEvent(FoodEvent.Name(it)) },{ field, value -> onEvent(FoodEvent.Nutrient(field, value)) },!busy)
+                    ErrorText(draft.error)
+                    Button(onClick = { onEvent(FoodEvent.SaveNew) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.save_food)) }
+                }
+            }
+        } else if (selected != null) {
+            item {
+                AppCard {
+                    Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FoodEmblem()
+                        Column(Modifier.weight(1f)) {
+                            Text(selected.name,style = MaterialTheme.typography.titleLarge)
+                            Text(stringResource(Res.string.food_calories_per_100g, formatCalories(selected.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    TextButton(onClick = { onEvent(FoodEvent.Select(null)) },enabled = !busy) { Text(stringResource(Res.string.choose_other_food)) }
+                    NumberField(state.grams,{ onEvent(FoodEvent.Grams(it)) },stringResource(Res.string.portion_grams),!busy)
+                    state.preview?.let { NutritionPreview(it) }
+                    ErrorText(state.portionError)
+                    Button(onClick = { onEvent(FoodEvent.AddEntry) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.add_to_diary)) }
+                }
+            }
+        } else {
+            item { FilledField(state.search,{ onEvent(FoodEvent.Search(it)) },stringResource(Res.string.search_food),!busy) }
+            if (foods.isEmpty()) item {
+                AppCard {
+                    Text(if (!state.hasFoods) stringResource(Res.string.foods_empty) else stringResource(Res.string.search_empty),style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.foods_reuse_hint),color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { onEvent(FoodEvent.Mode(FoodInputMode.Create)) },enabled = !busy) { Text(stringResource(Res.string.create_food)) }
+                }
+            }
+            items(foods,key = { it.id }) { food ->
+                AppCard {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(12.dp),verticalAlignment = Alignment.CenterVertically) {
+                        FoodEmblem()
+                        Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(food.name,style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(Res.string.calories_per_100g, formatCalories(food.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
+                        }
+                        IconButton(onClick = { onEvent(FoodEvent.Select(food.id)) },enabled = !busy) { LineIcon(AppIcon.Plus,stringResource(Res.string.choose_food, food.name)) }
+                    }
+                    Text(stringResource(Res.string.macro_summary, formatGrams(food.per100g.protein), formatGrams(food.per100g.fat), formatGrams(food.per100g.carbs)),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row {
+                        TextButton(onClick = { onEvent(FoodEvent.Select(food.id)) },enabled = !busy) { Text(stringResource(Res.string.choose)) }
+                        TextButton(onClick = { onEvent(FoodEvent.Edit(food.id)) },enabled = !busy) { Text(stringResource(Res.string.edit)) }
+                        TextButton(onClick = { onEvent(FoodEvent.Delete(food.id)) },enabled = !busy,colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(20.dp)) }
+    }
+    state.editing?.let { editor ->
+        AlertDialog(onDismissRequest = { if (!busy) onEvent(FoodEvent.DismissEdit) },title = { Text(stringResource(Res.string.edit_food)) },
+            text = { Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FoodInputs(editor.form,{ onEvent(FoodEvent.EditName(it)) },{ field, value -> onEvent(FoodEvent.EditNutrient(field, value)) },!busy)
+                ErrorText(editor.form.error)
+            } },
+            confirmButton = { TextButton(onClick = { onEvent(FoodEvent.SaveEdit) },enabled = !busy) { Text(stringResource(Res.string.save)) } },
+            dismissButton = { TextButton(onClick = { onEvent(FoodEvent.DismissEdit) },enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
+    }
+    state.deleting?.let { food ->
+        ConfirmDelete(stringResource(Res.string.delete_food_title),stringResource(Res.string.delete_food_message, food.name),busy,
+            { onEvent(FoodEvent.DismissDelete) },{ onEvent(FoodEvent.ConfirmDelete) })
+    }
+}
+
+@Composable
+private fun FoodInputs(form: FoodFormState, changeName: (String) -> Unit, changeNutrition: (NutritionField, String) -> Unit, enabled: Boolean) {
+    FilledField(form.name,changeName,stringResource(Res.string.food_name),enabled)
+    Text(stringResource(Res.string.nutrition_per_100g),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
+    NutritionInputs(form.nutrition,changeNutrition,enabled)
+    Text(stringResource(Res.string.food_limits_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
