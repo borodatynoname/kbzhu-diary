@@ -53,7 +53,8 @@
 | --- | --- |
 | Общий код | Kotlin 2.5.0, Kotlin Multiplatform |
 | Интерфейс Android и iOS | Compose Multiplatform / Material 3 1.13.0 |
-| Состояние и асинхронность | Coroutines, StateFlow |
+| Состояние и асинхронность | AndroidX ViewModel, Coroutines, StateFlow |
+| Внедрение зависимостей | Koin, изолированный граф на процесс |
 | Даты и хранение | kotlinx-datetime, kotlinx-serialization, версионированный локальный JSON |
 | Android | Activity с Compose, Android KMP library plugin, AGP 9.4.1 |
 | iOS | Небольшой SwiftUI-хост, который встраивает общий Compose UIViewController |
@@ -149,6 +150,47 @@ iosApp/                # Xcode-проект и SwiftUI-хост
 Swift-код служит точкой входа iOS и мостом к Compose; экраны реализованы на Kotlin.
 
 <details>
+<summary>Что отличается от Android Native и зачем здесь Swift</summary>
+
+Знакомые Android-подходы остались: `ViewModel`, `StateFlow`, `SavedStateHandle`, use cases,
+интерфейс репозитория и внедрение через конструктор. Здесь они находятся в `commonMain`
+и работают на обеих платформах. Compose Multiplatform разделяет ещё и экраны:
+`Route` получает ViewModel и подписывается на состояние, `Screen` рисует его и передаёт события.
+
+Общий код не может использовать `android.content.Context`, Android-файлы или Activity.
+Поэтому `AndroidStorage` и `IosStorage` реализуют общий `LocalStorage`, а Koin получает
+нужную реализацию при запуске. Небольшой `expect/actual` нужен только для настройки
+русского календаря. Для iOS Kotlin/Native собирает `Shared.framework`; это машинный код,
+а не JVM внутри iPhone.
+
+В [iOSApp.swift](iosApp/iosApp/iOSApp.swift) остаётся нативная оболочка:
+
+- `import SwiftUI`, `UIKit`, `Shared` подключают окно, контроллер и общий Kotlin-фреймворк.
+- `@main` у `KbzhuDiaryApp: App` задаёт точку входа. `body` с `WindowGroup` создаёт окно приложения.
+- `ComposeView: UIViewControllerRepresentable` позволяет SwiftUI встроить UIKit-контроллер,
+  который рисует Compose.
+- `makeController()` вызывает `MainViewControllerKt.MainViewController()`. Суффикс `Kt` —
+  имя сгенерированного Kotlin-фасада. Та же фабрика используется тестом жизненного цикла.
+- `makeUIViewController(context:)` возвращает контроллер. `Context` здесь — контекст
+  адаптера SwiftUI. `updateUIViewController` пуст: состояние уже наблюдает общий Compose-код.
+- `ignoresSafeArea()` отдаёт обработку системных отступов общему интерфейсу.
+
+В [MainViewController.kt](shared/src/iosMain/kotlin/dev/kbzhu/MainViewController.kt)
+`ComposeUIViewController { App(graph) }` запускает общее дерево. Kotlin-объект
+`IosApplication` хранит один граф зависимостей на процесс; пересоздание контроллера
+не создаёт новый репозиторий. На Android эту роль выполняет `DiaryApplication`.
+Владелец ViewModel и сохранение UI-состояния при этом зависят от нативного хоста:
+восстановление Android-черновика после пересоздания процесса проверено отдельно,
+аналогичное восстановление несохранённой формы при холодном старте iOS не обещается.
+
+Остальные Swift-файлы — тесты: `ControllerLifecycleTests.swift` проверяет настоящий
+UIKit-контроллер, `NutritionFlowTests.swift` нажимает кнопки приложения через XCTest.
+`scripts/render-readme.swift` отдельно рисует рамки PNG для документации через AppKit
+и не входит в приложение. Экраны и бизнес-логика написаны на Kotlin.
+
+</details>
+
+<details>
 <summary>Где находятся результаты сборки</summary>
 
 Артефакты намеренно вынесены из checkout в Gradle User Home и разделены по пути
@@ -172,16 +214,24 @@ Android Studio и задачи установки находят эти пути
 ./gradlew :androidApp:assembleDebug :androidApp:lintDebug
 ```
 
-На проверке **10 декабря 2026 года** прошли **97 общих JVM-тестов**, сборка Android
-и Lint без замечаний. Также прошли сборка iOS и два UI-теста в iPhone Simulator:
-профиль, продукт, дробная порция, история, перезапуск, ручные цели, редактирование,
-удаление и русский месячный календарь. На Android проверено восстановление открытого
-черновика после поворота и завершения процесса, без переноса в новое посещение.
+На проверке **11 декабря 2026 года** прошли **97 общих тестов на JVM** и тот же
+набор **97 тестов на Kotlin/Native в iOS Simulator**, сборка Android и Lint без замечаний.
+Финальный Xcode-прогон: **5 UI-тестов и один тест UIKit-контроллера**, без ошибок и пропусков.
+Проверены сохранение истории и точности, ошибки загрузки/записи с явным повтором,
+перезапуск и даты; на Android — также поворот и восстановление открытого черновика после
+завершения фонового процесса. Весь набор запускался на отдельных QA-устройствах.
 
-В схеме Xcode есть `iosAppUITests`. Запускай его на **отдельном чистом симуляторе**:
-сценарий создаёт тестовые продукты и записи. Подробности и фактические результаты —
-в [чек-листе тестирования](docs/TESTING.md) и [статусе проекта](docs/ROADMAP.md).
-Тесты на JVM и UI-тест iOS — разные наборы проверок.
+Для полного Xcode-прогона на macOS с Python 3 укажи UUID **отдельного QA-симулятора**:
+
+```sh
+python3 scripts/test-ios-simulator.py --qa-simulator QA_SIMULATOR_UUID
+```
+
+Скрипт собирает приложение, временно подготавливает тестовые данные и восстанавливает
+исходный JSON и права каталога. Подробные команды, покрытие и ограничения —
+в [инструкции тестирования](docs/TESTING.md). Проверка общего кода, UI-тесты
+и тест UIKit — разные виды проверок. Физические устройства и замеры производительности
+в этот этап не входили.
 
 ## Данные и границы MVP
 

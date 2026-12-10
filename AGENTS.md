@@ -76,13 +76,18 @@ files observed in the Documents workspace. Use `./gradlew printBuildPaths` to lo
 and reports. Keep Xcode framework search paths based on BUILT_PRODUCTS_DIR.
 
 ## Commands
-- `./gradlew :shared:allTests` — common tests on configured targets (requires Xcode for iOS).
+- `./gradlew :shared:iosSimulatorArm64Test --device QA_SIMULATOR_UUID` — common tests on an explicitly selected disposable arm64 iOS Simulator.
 - `./gradlew :shared:jvmTest` — common business and persistence tests without Xcode.
 - `./gradlew :androidApp:assembleDebug :androidApp:lintDebug` — Android build and lint.
 - `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64` — shared iOS framework.
 - `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build`
 
-The owner will validate iOS in Simulator; a physical iPhone is not required.
+- `python3 scripts/test-ios-simulator.py --qa-simulator QA_SIMULATOR_UUID` — full Debug hosted/UIKit and UI acceptance; requires macOS/Python 3, restores QA diary bytes/permissions and rejects skipped checks.
+
+Use only explicitly selected disposable QA devices for fixture/permission tests. Never erase,
+uninstall or change data on the owner’s Simulator. Parallel Simulator clones are disabled
+for file-fixture UI tests. Preserve the runner’s private recovery snapshot if restoration fails.
+The owner validates iOS in Simulator; a physical iPhone is not required.
 After implementation explain KMP-specific choices using this project and the owner’s Android-native experience,
 including every part of the small Swift host and why iOS needs an entry point.
 
