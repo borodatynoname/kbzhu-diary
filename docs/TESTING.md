@@ -122,3 +122,27 @@ handling after revealing a control, then resolves its final geometry. It can rep
 when a keyboard transition consumes it; it never retries the action itself. The portion dialog's save step explicitly keeps the keyboard open:
 an outside dismissal tap would cancel the modal; the real save action closes it after
 success. Failed UI-run attachments remain outside the repository for diagnosis.
+
+## Stage-4 graph, ViewModel and navigation coverage
+
+ApplicationGraphTest checks no-I/O construction/resolution, all loaded use-case definitions,
+concurrent root initialization with one repository/scope, retry after failure, isolation
+between graph owners, and a time-zone-aware DateSource. AppViewModelTest checks loading,
+typed failures, guarded retry, cancellation on ViewModelStore clear, a new owner after
+cancelled loading, midnight/past-date behavior and foreground/background polling lifetime.
+AppNavigationTest covers typed tabs/Back, Home-to-today, per-visit addition identity/date,
+midnight while adding, primitive SavedStateHandle round-trip and invalid restore values.
+These are JVM tests with an injected Main test dispatcher and deterministic clock.
+
+Native lifetime checks use only the disposable QA devices. Android Activity rotation is
+checked with an altered on-disk fixture after initial loading: a recreated UI must continue
+using its valid loaded session. Creation draft rotation/reopening and background process
+recreation check native saved-state wiring separately from JVM SavedStateHandle tests.
+Exact commands/results and coverage limits are recorded in the refactoring plan.
+
+Executed on 2026-12-10: 80 JVM tests; Android debug/Lint; Kotlin iOS compilation;
+Xcode app build and one iPhone 17/iOS 27.2 UI test. Android QA also verified restoration
+of an open add-food draft after background process kill/relaunch, including its exact
+text/date and a clean subsequent visit. This is separate from force-stop/cold-launch
+semantics. UIKit controller reconstruction was not separately automated in this stage;
+its process-owned graph wiring and shared-root tests complement real iOS launch/relaunch.

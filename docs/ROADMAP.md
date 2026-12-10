@@ -7,8 +7,14 @@ Detailed tasks, dependencies, acceptance criteria, and execution evidence are tr
 Stage 1 was merged by the owner through Pull Request #1 into develop (269d0ef).
 Stage 2 (R05–R08) was merged by the owner through Pull Request #2 into develop (6d5436b).
 Stage 3 (R09–R12) was merged by the owner through Pull Request #3 into develop (a3452f4).
-Stage 4 (R13–R16) runs on refactoring/stage-4; its Pull Request will target develop.
-Main remains unchanged. Detailed evidence is recorded in the linked plan.
+Stage 4 (R13–R16) is complete on refactoring/stage-4:
+[Pull Request #4](https://github.com/borodatynoname/kbzhu-diary/pull/4) targets develop and awaits owner review; it has not been merged.
+80 JVM tests, Android debug/Lint, Kotlin iOS compilation and Xcode build plus one iOS UI test passed.
+Isolated Android checks covered storage compatibility/retry, Activity/session recreation,
+Back/date navigation, exact draft rotation and background process restoration of both
+navigation and an open draft. QA data/settings were restored and task devices stopped.
+Detailed evidence/limits are in the linked plan. Feature ViewModels and stateless contents
+remain R17–R25. Main/develop remain unchanged by stage-4 work.
 
 
 ## Russian GitHub project presentation (2026-12-09)
