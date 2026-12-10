@@ -283,7 +283,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   и некорректные изменения, ошибки записи и повторные события сохранения/удаления;
   двойное нажатие не дублирует операцию.
 
-- [ ] **R20 — Сделать дневник и редактор порции stateless.**
+- [x] **R20 — Сделать дневник и редактор порции stateless.**
   Зависимости: R19.
   Результат: DiaryRoute связывает состояние и события; DiaryScreen и бизнес-диалоги
   принимают неизменяемые данные/callbacks. Механика прокрутки и выбора даты может
@@ -299,7 +299,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   создания продукта и неудачного добавления записи повтор не создаёт дубликат;
   проверены сброс черновика и ошибки записи. Определено поведение отмены во время сохранения.
 
-- [ ] **R22 — Сделать добавление, список продуктов и редактор stateless.**
+- [x] **R22 — Сделать добавление, список продуктов и редактор stateless.**
   Зависимости: R21.
   Результат: подключение ViewModel на уровне Route; список, форма продукта, предпросмотр
   порции и диалоги изменения/удаления получают только состояние/callbacks.
@@ -315,7 +315,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   Готовность и проверки: проверены переключение режимов, редактирование сохранённых
   чисел без потери точности, граничные значения, повтор и успешное сохранение.
 
-- [ ] **R24 — Сделать содержимое профиля stateless.**
+- [x] **R24 — Сделать содержимое профиля stateless.**
   Зависимости: R23.
   Результат: ProfileRoute связывает ViewModel с состоянием/событиями; ProfileScreen
   и формы получают значения и callbacks. В содержимом нет обращений к репозиторию,
@@ -468,15 +468,15 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 
 | R19 | Выполнена, 10 декабря 2026 года | DiaryViewModel/DiaryUiState владеют днём, итогами, редактором порции, подтверждением удаления и операциями. FeatureMutations выполняет команды в scope владельца, OperationStatus блокирует навигацию во время записи; исключения отмены не становятся ошибкой. Проверены точность, будущие даты, независимость дней, отказ/повтор, дублирующие save/delete и освобождение guard при отмене. 85 JVM-тестов, Android APK/Kotlin iOS compilation прошли. Временный адаптер состояния старого экрана удаляется R20. | Коммит add diary view model and guarded mutations; публикация ожидается. |
 
-| R20 | Реализована; native-проверка впереди, 10 декабря 2026 года | DiaryScreen/PortionDialog получают immutable state и DiaryEvent; ViewModel выполняет валидацию и операции. Удалён временный Snapshot-адаптер. Локально только date-picker и прокрутка. 85 JVM-тестов, Android APK/Kotlin iOS compilation прошли. Проверка полного UI на обеих платформах выполняется до R25. | Коммит render diary and portion dialogs from state; публикация ожидается. |
+| R20 | Выполнена, 10 декабря 2026 года | DiaryScreen/PortionDialog принимают immutable state/DiaryEvent. Android и iOS: недельная лента, месячный русский календарь, изменение/удаление и ошибка нулевой порции проверены; клавиатура работает. Android сохраняет точную порцию из frozen v1. iOS расширенный XCTest прошёл (ui-3.xcresult), отдельный календарь прошёл (calendar.xcresult). SaveAction/repository в экраны не передаются. | Коммит render diary and portion dialogs from state; native-проверки в verify feature state flows on simulators; публикация ожидается. |
 
 | R21 | Выполнена, 10 декабря 2026 года | FoodViewModel владеет поиском, списком, формами, выбранным ID, порцией и операциями. AppViewModel держит отдельный ViewModelStore/checkpoint на посещение и очищает при закрытии. Точный UI-текст переживает пересоздание; признаки прерванного create/add запрещают автоматический повтор и предлагают проверить библиотеку/дневник. Проверены ошибка порции после создания без дубликата, повторные события, поиск/редактирование/удаление с историей, per-visit сброс, восстановление и отмена. 91 JVM-тест, Android APK/Kotlin iOS compilation прошли. Временный адаптер UI удаляется R22. | Коммит add per visit food view model and recoverable forms; публикация ожидается. |
 
-| R22 | Реализована; native-проверка впереди, 10 декабря 2026 года | FoodScreen/список/редактор получают FoodUiState/FoodEvent. Mutable FoodDraft/saver удалены; checkpoint и операция принадлежат per-visit ViewModel. Добавлены stateless NutritionInputs(values, callback). 91 JVM-тест, Android APK/Kotlin iOS compilation прошли. Полный native UI и восстановление проверяются до R25. | Коммит render food library and forms from view state; публикация ожидается. |
+| R22 | Выполнена, 10 декабря 2026 года | FoodScreen/редактор получают FoodUiState/FoodEvent. Mutable FoodDraft/saver удалены; формы и команды принадлежат per-visit ViewModel. На Android/iOS проверены создание, поиск, изменение, повторное использование, удаление и исторические снимки; дробный ввод и клавиатура. Android: прошлая дата, поворот, kill/relaunch открытого черновика и чистое следующее посещение прошли. | Коммит render food library and forms from view state; native-проверки в verify feature state flows on simulators; публикация ожидается. |
 
 | R23 | Выполнена, 10 декабря 2026 года | ProfileViewModel/ProfileUiState владеют полями, режимом, предпросмотром, ошибкой и результатом сохранения. Несохранённый ввод защищён от обновлений дневника, ручные цели/сохранённый профиль и числовая точность сохранены. Проверены ограничения, независимая энергия, отказ/повтор, дублирующие события и отмена. 96 JVM-тестов, Android APK/Kotlin iOS compilation прошли. Временный адаптер источника профиля удаляется R24. | Коммит add profile view model and immutable goal form; публикация ожидается. |
 
-| R24 | Реализована; native-проверка выполняется, 10 декабря 2026 года | ProfileRoute наблюдает ProfileViewModel; ProfileScreen принимает ProfileUiState/ProfileEvent. Удалены разбор ввода, вызовы use cases и сохранение из composable. 96 JVM-тестов, Android APK/Lint и Kotlin iOS compilation прошли. Полный native UI-сценарий выполняется до R25. | Коммит render profile from immutable view state; публикация ожидается. |
+| R24 | Выполнена, 10 декабря 2026 года | ProfileRoute наблюдает ProfileViewModel; ProfileScreen принимает ProfileUiState/ProfileEvent. Разбор ввода/use cases/сохранение удалены из composable. 96 JVM-тестов, Android APK/Lint, Kotlin iOS compilation прошли. Android: ошибки, dropdown активности, расчёт 2136, ручные точные значения и cold reload; iOS: расчёт/ручные цели, перезапуск, ввод и клавиатура прошли. Дизайн сохранён. | Коммит render profile from immutable view state; native-проверки в verify feature state flows on simulators; публикация ожидается. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.

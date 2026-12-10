@@ -75,13 +75,54 @@ final class NutritionFlowTests: XCTestCase {
         image.name = "Home with saved nutrition data"
         image.lifetime = .keepAlways
         add(image)
+
+        // Library edits/deletion must preserve the already logged historical nutrition.
+        tap("Добавить еду")
+        fill("Найти продукт", "Kasha")
+        tap("Изменить")
+        fill("Название продукта", "Renamed QA", dismissKeyboard: false)
+        fill("Калории, ккал", "250", dismissKeyboard: false)
+        tap("Сохранить", dismissKeyboard: false)
+        expect("Ничего не найдено")
+        fill("Найти продукт", "Renamed")
+        expect("Renamed QA")
+        tap("Закрыть добавление")
+        expect("Kasha QA")
+        expect("1368")
+        tap("Добавить еду")
+        fill("Найти продукт", "Renamed")
+        tap("Удалить")
+        expect("Удалить продукт?")
+        tapLastButton("Удалить")
+        tap("Закрыть добавление")
+        expect("Kasha QA")
+        tap("Дневник")
+        tap("Изменить порцию")
+        fill("Масса порции, г", "0", dismissKeyboard: false)
+        tap("Сохранить", dismissKeyboard: false)
+        expect("Укажите массу больше 0 и не больше 5000 г.")
+        fill("Масса порции, г", "684", dismissKeyboard: false)
+        tap("Сохранить", dismissKeyboard: false)
+        expect("1368 ккал")
+        tap("Удалить")
+        expect("Удалить запись?")
+        tapLastButton("Удалить")
+        expect("Пока ничего не добавлено")
+    }
+
+    func testRussianCalendarCanOpenAndCancel() {
+        tap("Дневник")
+        tap("Декабрь 2026")
+        expect("Выберите день")
+        tap("Отмена")
+        expect("Дневник питания")
     }
 
     private func element(_ label: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    private func reveal(_ target: XCUIElement) {
+    private func reveal(_ target: XCUIElement, insideDialog: Bool = false) {
         for _ in 0..<12 {
             // Compose layout/scroll updates can outlive XCTest's idle detection.
             Thread.sleep(forTimeInterval: 0.6)
@@ -95,7 +136,7 @@ final class NutritionFlowTests: XCTestCase {
                     continue
                 }
             }
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.52))
+            app.coordinate(withNormalizedOffset: CGVector(dx: insideDialog ? 0.5 : 0.9, dy: 0.52))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.22)))
         }
         XCTFail("Missing stable visible control: \(target)")
@@ -123,8 +164,10 @@ final class NutritionFlowTests: XCTestCase {
 
     private func tap(_ label: String, dismissKeyboard: Bool = true) {
         if dismissKeyboard { dismissKeyboardIfVisible() }
-        let target = element(label)
-        reveal(target)
+        // Keyboard delete keys can expose the same localized label as the app's
+        // Delete button; resolve actions within buttons, never the keyboard tree.
+        let target = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        reveal(target, insideDialog: !dismissKeyboard)
         // Revealing a control may overlap a delayed keyboard appearance after typing.
         // Dismiss again before resolving the button's final geometry; never retry the action itself.
         if dismissKeyboard {
@@ -134,13 +177,22 @@ final class NutritionFlowTests: XCTestCase {
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
-    private func fill(_ label: String, _ text: String) {
-        dismissKeyboardIfVisible()
+    private func fill(_ label: String, _ text: String, dismissKeyboard: Bool = true) {
+        if dismissKeyboard { dismissKeyboardIfVisible() }
         let target = element(label)
-        reveal(target)
+        reveal(target, insideDialog: !dismissKeyboard)
         let value = target.value as? String ?? ""
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)).tap()
         app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2) + text)
+    }
+
+    private func tapLastButton(_ label: String) {
+        // Compose's modal is appended after the background button with the same label.
+        let buttons = app.buttons.matching(NSPredicate(format: "label == %@", label))
+        XCTAssertGreaterThan(buttons.count, 0)
+        let button = buttons.element(boundBy: buttons.count - 1)
+        reveal(button, insideDialog: true)
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     private func expect(_ label: String) {
