@@ -22,5 +22,15 @@ internal data class DiaryUiState(
     val editing: PortionEditorState? = null,
     val deleting: DiaryEntry? = null,
     val busy: Boolean = false,
-    val allEntries: List<DiaryEntry> = emptyList(), // Temporary R19 adapter; removed in R20.
 )
+
+internal sealed interface DiaryEvent {
+    data class SelectDate(val date: LocalDate) : DiaryEvent
+    data class Edit(val id: String) : DiaryEvent
+    data class Delete(val id: String) : DiaryEvent
+    data class GramsChanged(val value: String) : DiaryEvent
+    data object SavePortion : DiaryEvent
+    data object DismissEdit : DiaryEvent
+    data object ConfirmDelete : DiaryEvent
+    data object DismissDelete : DiaryEvent
+}

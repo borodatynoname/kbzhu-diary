@@ -20,6 +20,8 @@ import dev.kbzhu.di.ApplicationGraph
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
 import org.koin.core.scope.Scope
+import dev.kbzhu.presentation.operation.OperationStatus
+import org.jetbrains.compose.resources.StringResource
 import dev.kbzhu.presentation.navigation.AppTab
 import dev.kbzhu.presentation.app.AppViewModel
 import dev.kbzhu.presentation.app.AppUiState
@@ -77,12 +79,17 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    var busy by remember { mutableStateOf(false) }
+    var legacyBusy by remember { mutableStateOf(false) }
+    val operations = koinInject<OperationStatus>(scope = diaryScope)
+    val mutationBusy by operations.busy.collectAsStateWithLifecycle()
+    val busy = legacyBusy || mutationBusy
+    val canNavigate = { !legacyBusy && !operations.busy.value }
+    val showMessage: (StringResource) -> Unit = { message -> scope.launch { snackbar.showSnackbar(getString(message)) } }
     val today = appState.today
     val selectedDate = navigation.selectedDate
     val save: SaveAction = { operation, success ->
         if (!busy) {
-            busy = true
+            legacyBusy = true
             scope.launch {
                 try {
                     operation()
@@ -96,7 +103,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
                 }
                 catch (_: Exception) {
                     snackbar.showSnackbar(getString(Res.string.save_error))
-                } finally { busy = false }
+                } finally { legacyBusy = false }
             }
         }
     }
@@ -104,7 +111,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = addFood != null || navigation.tab != AppTab.Home,
     ) {
-        if (!busy) {
+        if (canNavigate()) {
             focusManager.clearFocus()
             keyboard?.hide()
             appViewModel.back()
@@ -117,7 +124,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (addFood == null && navigation.tab != AppTab.Profile) FloatingActionButton(
-                onClick = { if (!busy) appViewModel.openAddFood() },
+                onClick = { if (canNavigate()) appViewModel.openAddFood() },
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = MaterialTheme.shapes.large,
             ) { LineIcon(AppIcon.Plus, stringResource(Res.string.add_food), Modifier.size(28.dp)) }
@@ -130,7 +137,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
                         AppTab.Diary -> stringResource(Res.string.diary) to AppIcon.Journal
                         AppTab.Profile -> stringResource(Res.string.profile) to AppIcon.Profile
                     }
-                    NavigationBarItem(selected = navigation.tab == tab, onClick = { if (!busy) appViewModel.selectTab(tab) },
+                    NavigationBarItem(selected = navigation.tab == tab, onClick = { if (canNavigate()) appViewModel.selectTab(tab) },
                         icon = { LineIcon(item.second) }, label = { Text(item.first) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary))
@@ -144,7 +151,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
                 AddFoodScreen(data, diaryScope, addFood.date, busy, save, appViewModel::closeAddFood, appViewModel::foodAdded)
             } else when (navigation.tab) {
                 AppTab.Home -> HomeRoute(diaryScope, today, { appViewModel.selectTab(AppTab.Profile) }, appViewModel::showDiaryToday, appViewModel::openAddFood)
-                AppTab.Diary -> DiaryRoute(diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, busy, save)
+                AppTab.Diary -> DiaryRoute(diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, showMessage)
                 AppTab.Profile -> ProfileScreen(data, diaryScope, busy, save)
             }
         }

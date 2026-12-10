@@ -28,6 +28,18 @@ internal class DiaryViewModel(
     val effect = mutations.effect
 
     init { refresh(); viewModelScope.launch { diary.collect { refresh() } } }
+    fun onEvent(event: DiaryEvent) {
+        when (event) {
+            is DiaryEvent.SelectDate -> selectDate(event.date)
+            is DiaryEvent.Edit -> edit(event.id)
+            is DiaryEvent.Delete -> requestDelete(event.id)
+            is DiaryEvent.GramsChanged -> changeGrams(event.value)
+            DiaryEvent.SavePortion -> savePortion()
+            DiaryEvent.DismissEdit -> dismissEdit()
+            DiaryEvent.ConfirmDelete -> confirmDelete()
+            DiaryEvent.DismissDelete -> dismissDelete()
+        }
+    }
     fun consumeEffect(id: Long) = mutations.consume(id)
 
     fun setSelection(date: LocalDate, today: LocalDate) {
@@ -81,7 +93,7 @@ internal class DiaryViewModel(
     private fun refresh() {
         val snapshot = diary.value
         mutableState.update { old -> old.copy(entries = snapshot.entriesOn(old.date), total = snapshot.totalsOn(old.date),
-            target = snapshot.target, markedDates = snapshot.entries.map { it.date }.toSet(), allEntries = snapshot.entries,
+            target = snapshot.target, markedDates = snapshot.entries.map { it.date }.toSet(),
             editing = old.editing?.takeIf { old.busy || snapshot.entries.any { entry -> entry.id == it.entry.id } },
             deleting = old.deleting?.takeIf { old.busy || snapshot.entries.any { entry -> entry.id == it.id } }) }
     }

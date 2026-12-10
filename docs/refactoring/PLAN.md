@@ -268,7 +268,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   Готовность и проверки: независимо от Compose проверены пустой дневник/отсутствие цели,
   обычный прогресс, превышение цели, изменение данных репозитория и смена дня.
 
-- [ ] **R18 — Сделать содержимое главной stateless.**
+- [x] **R18 — Сделать содержимое главной stateless.**
   Зависимости: R17.
   Результат: HomeRoute получает ViewModel и наблюдает за состоянием; HomeScreen принимает
   HomeUiState и явные callbacks. Убрать из содержимого главной импорты репозитория/data.
@@ -464,9 +464,11 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 
 | R17 | Выполнена, 10 декабря 2026 года | HomeViewModel/HomeUiState получают выбранный сегодняшний день, точные итоги/цель, прогресс и последние записи через ObserveDiaryDayUseCase. 81 JVM-тест, Android APK и Kotlin iOS compilation прошли; проверены отсутствие цели, обычный/избыточный прогресс, нулевая цель макро, новые записи и смена дня. HomeRoute временно адаптирует состояние к старому экрану; адаптер удаляется в R18. | Коммит add home view model and progress state; публикация ожидается. |
 
-| R18 | Реализована; проверка Android, 10 декабря 2026 года | HomeScreen принимает HomeUiState/callbacks, прогресс приходит из ViewModel, адаптер Snapshot удалён. 81 JVM-тест, Android APK/Kotlin iOS compilation и Xcode app build прошли; iOS запущен. Android QA ещё загружается. Итоговый статус будет уточнён до R25. | Коммит render home from immutable view state; публикация ожидается. |
+| R18 | Выполнена, 10 декабря 2026 года | HomeScreen принимает HomeUiState/callbacks без адаптера Snapshot и прямых зависимостей от репозитория/DI. 81 JVM-тест, Android APK/Kotlin iOS compilation и Xcode app build прошли. Главная отображена на iOS с 1368/1900 ккал = 72%; на Android проверены главная и callbacks дневника/профиля. Дизайн сохранён. | Коммит 8382ad8; публикация ожидается. |
 
 | R19 | Выполнена, 10 декабря 2026 года | DiaryViewModel/DiaryUiState владеют днём, итогами, редактором порции, подтверждением удаления и операциями. FeatureMutations выполняет команды в scope владельца, OperationStatus блокирует навигацию во время записи; исключения отмены не становятся ошибкой. Проверены точность, будущие даты, независимость дней, отказ/повтор, дублирующие save/delete и освобождение guard при отмене. 85 JVM-тестов, Android APK/Kotlin iOS compilation прошли. Временный адаптер состояния старого экрана удаляется R20. | Коммит add diary view model and guarded mutations; публикация ожидается. |
+
+| R20 | Реализована; native-проверка впереди, 10 декабря 2026 года | DiaryScreen/PortionDialog получают immutable state и DiaryEvent; ViewModel выполняет валидацию и операции. Удалён временный Snapshot-адаптер. Локально только date-picker и прокрутка. 85 JVM-тестов, Android APK/Kotlin iOS compilation прошли. Проверка полного UI на обеих платформах выполняется до R25. | Коммит render diary and portion dialogs from state; публикация ожидается. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.
