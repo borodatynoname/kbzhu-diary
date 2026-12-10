@@ -237,3 +237,27 @@ and seven tracked PNG files were unchanged. The macOS README renderer was audite
 regenerating images. UIKit-controller reconstruction and native business unit tests remain
 outside this phase; stage 7 is still unchecked. Process-restoration evidence from stage 5
 is separate and was not claimed as a new stage-6 process-kill run.
+
+
+## Final Android acceptance (stage 7, 2026-12-11)
+
+97 common JVM tests, Android debug build and Lint (zero issues) passed. Runtime checks
+used Kbzhu_Redesign_QA, Android 16/API 36. The validated launch used `-gpu host -cores 4`
+(Apple M4 Pro/Metal), after a cold-start focus ANR in the default SwiftShader/2-vCPU setup.
+The repeated acceptance runs had no new `am_anr` events. This is not a performance benchmark;
+minimum API 26 and physical-device runtime were not separately exercised.
+
+The final APK passed profile validation/activity selection/calculation, exact manual targets,
+food create/search/edit/reuse/delete with retained historical snapshots, precise comma portions,
+invalid portions/entry deletion, Russian calendar/future-date rejection, past dates, Back and
+Home-to-today navigation. Activity rotation and background process kill/relaunch retained the
+selected day and the exact open-draft text; closing the visit yielded a clean next draft.
+Corrupt/future files survived failed load/retry unchanged and recovered after restoring valid data.
+Read-only-directory failures exercised the real Android adapter for both product and portion
+writes: unchanged bytes, retained draft/selection, explicit retries and exactly one food/entry.
+
+Fresh Home captures were inspected in light/dark at 360×780 and 360×640 dp. Compact dark
+mode exercised the soft keyboard, form scrolling and 37.5 g → 75 kcal. Compact content uses
+scrolling and bottom clearance for the floating action button. All fixture scripts restored
+the QA diary bytes; size/density/theme/rotation overrides were reset. The owner's installations
+were not used. UI scripts/logs/screenshots stayed outside the checkout under `/private/tmp`.
