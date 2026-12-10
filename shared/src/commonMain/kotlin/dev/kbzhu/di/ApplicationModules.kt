@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import org.koin.dsl.module
 import org.koin.core.module.dsl.viewModel
 import dev.kbzhu.presentation.app.AppViewModel
+import dev.kbzhu.presentation.home.HomeViewModel
 
 internal const val DIARY_SCOPE_ID = "loaded-diary"
 internal class LoadedDiaryScope
@@ -25,6 +26,7 @@ internal fun applicationModule(storage: LocalStorage, dateSource: DateSource, wo
 
 internal fun diaryModule() = module {
     scope<LoadedDiaryScope> {
+        viewModel { HomeViewModel(get(), get()) }
         scoped<DiaryRepository> { requireNotNull(getSource<DiaryRepository>()) }
         scoped { ObserveDiaryUseCase(get()) }
         scoped { ObserveFoodsUseCase(get()) }
