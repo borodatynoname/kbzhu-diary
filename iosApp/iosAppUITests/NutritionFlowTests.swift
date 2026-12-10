@@ -170,6 +170,54 @@ final class NutritionFlowTests: XCTestCase {
         XCTAssertEqual((document["foods"] as? [[String: Any]])?.count, 1)
     }
 
+    func testPastDateReuseAndClosedDraftStayIndependent() throws {
+        let file = try configuredQaDiary()
+        try Data("{}".utf8).write(to: file, options: .atomic)
+        app.launch()
+        let past = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -7, to: Date()))
+        let label = DateFormatter()
+        label.locale = Locale(identifier: "ru_RU")
+        label.dateFormat = "d MMMM yyyy 'г.'"
+        let separator = Locale.current.decimalSeparator ?? "."
+        tap("Дневник")
+        tap("Предыдущая неделя")
+        expect(label.string(from: past))
+        tap("Добавить еду")
+        fill("Название продукта", "Discard QA")
+        fill("Калории, ккал", "54\(separator)321")
+        tap("Закрыть добавление")
+        expect(label.string(from: past))
+        tap("Добавить еду")
+        XCTAssertEqual(element("Название продукта").value as? String ?? "", "")
+        XCTAssertEqual(element("Калории, ккал").value as? String ?? "", "")
+        fill("Название продукта", "Past QA")
+        fill("Калории, ккал", "200")
+        fill("Белки, г", "10")
+        fill("Жиры, г", "5")
+        fill("Углеводы, г", "20")
+        tap("Сохранить продукт")
+        fill("Масса порции, г", "37\(separator)5")
+        tap("Добавить в дневник")
+        expect(label.string(from: past))
+        expect("75 ккал")
+        tap("Вернуться к сегодня")
+        expect("Пока ничего не добавлено")
+        tap("Добавить еду")
+        tap("Выбрать")
+        fill("Масса порции, г", "50")
+        tap("Добавить в дневник")
+        expect("100 ккал")
+        let document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let entries = try XCTUnwrap(document["entries"] as? [[String: Any]])
+        XCTAssertEqual((document["foods"] as? [[String: Any]])?.count, 1)
+        XCTAssertEqual(entries.count, 2)
+        let iso = DateFormatter()
+        iso.locale = Locale(identifier: "en_US_POSIX")
+        iso.dateFormat = "yyyy-MM-dd"
+        XCTAssertEqual(entries.first?["date"] as? String, iso.string(from: past))
+        XCTAssertEqual(entries.last?["date"] as? String, iso.string(from: Date()))
+    }
+
     /// Optional simulator fixture access is confined to the test runner, never the app.
     /// A caller must explicitly supply the disposable QA app's container via TEST_RUNNER_.
     private func configuredQaDiary() throws -> URL {
