@@ -17,22 +17,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.domain.repository.DiaryRepository
 import dev.kbzhu.di.ApplicationGraph
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
 import org.koin.core.scope.Scope
-import dev.kbzhu.domain.usecase.LoadDiaryUseCase
+import dev.kbzhu.presentation.app.AppViewModel
+import dev.kbzhu.presentation.app.AppUiState
+import dev.kbzhu.presentation.app.AppLoadState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
+import org.koin.compose.viewmodel.koinViewModel
 import dev.kbzhu.domain.usecase.ObserveDiaryUseCase
 import dev.kbzhu.domain.repository.DiaryRepositoryException
 import dev.kbzhu.presentation.error.messageResource
-import org.jetbrains.compose.resources.StringResource
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
 
 typealias SaveAction = (suspend () -> Unit, () -> Unit) -> Unit
 
@@ -43,26 +42,21 @@ fun App(graph: ApplicationGraph) {
 
 @Composable
 private fun AppRoute(graph: ApplicationGraph) {
-    val loadDiary = koinInject<LoadDiaryUseCase>()
+    val viewModel = koinViewModel<AppViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel) {
+        viewModel.onStart()
+        onStopOrDispose { viewModel.onStop() }
+    }
     DiaryTheme {
-        var repository by remember(graph) { mutableStateOf<DiaryRepository?>(null) }
-        var loadError by remember(graph) { mutableStateOf<StringResource?>(null) }
-        var retry by remember { mutableIntStateOf(0) }
-        LaunchedEffect(graph, retry) {
-            loadError = null
-            try { repository = loadDiary() }
-            catch (e: CancellationException) { throw e }
-            catch (e: DiaryRepositoryException) { loadError = e.messageResource() }
-            catch (_: Exception) { loadError = Res.string.load_error_hint }
-        }
-        val repo = repository
+        val load = state.load
         Surface(Modifier.fillMaxSize()) {
             when {
-                repo != null -> DiaryApp(repo, graph.diaryScope(repo))
-                loadError != null -> Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                load is AppLoadState.Ready -> DiaryApp(graph.diaryScope(load.repository), state, viewModel)
+                load is AppLoadState.Failed -> Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(Res.string.load_error_title), style = MaterialTheme.typography.headlineSmall)
-                    Text(stringResource(requireNotNull(loadError)))
-                    Button(onClick = { retry++ }) { Text(stringResource(Res.string.retry)) }
+                    Text(stringResource(load.message))
+                    Button(onClick = viewModel::retryLoad) { Text(stringResource(Res.string.retry)) }
                 }
                 else -> Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     CircularProgressIndicator()
@@ -73,10 +67,10 @@ private fun AppRoute(graph: ApplicationGraph) {
 }
 
 @Composable
-private fun DiaryApp(repo: DiaryRepository, diaryScope: Scope) {
+private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppViewModel) {
     val observeDiary = koinInject<ObserveDiaryUseCase>(scope = diaryScope)
     val diary = observeDiary()
-    val data by diary.collectAsState()
+    val data by diary.collectAsStateWithLifecycle()
     var page by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -84,16 +78,8 @@ private fun DiaryApp(repo: DiaryRepository, diaryScope: Scope) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var busy by remember { mutableStateOf(false) }
-    var today by remember { mutableStateOf(localToday()) }
-    var selectedDate by remember { mutableStateOf(today) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(30_000)
-            val next = localToday()
-            if (selectedDate == today || selectedDate > next) selectedDate = next
-            today = next
-        }
-    }
+    val today = appState.today
+    val selectedDate = appState.selectedDate
     val save: SaveAction = { operation, success ->
         if (!busy) {
             busy = true
@@ -131,7 +117,7 @@ private fun DiaryApp(repo: DiaryRepository, diaryScope: Scope) {
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (!adding && page != 2) FloatingActionButton(
-                onClick = { if (!busy) { if (page == 0) selectedDate = today; adding = true } },
+                onClick = { if (!busy) { if (page == 0) appViewModel.selectToday(); adding = true } },
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = MaterialTheme.shapes.large,
             ) { LineIcon(AppIcon.Plus, stringResource(Res.string.add_food), Modifier.size(28.dp)) }
@@ -151,12 +137,10 @@ private fun DiaryApp(repo: DiaryRepository, diaryScope: Scope) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (adding) AddFoodScreen(data, diaryScope, selectedDate, busy, save, { adding = false }, { page = 1; adding = false })
             else when (page) {
-                0 -> DashboardScreen(data, today, { page = 2 }, { selectedDate = today; page = 1 }, { selectedDate = today; adding = true })
-                1 -> DiaryScreen(data, diaryScope, selectedDate, today, { selectedDate = it }, { adding = true }, busy, save)
+                0 -> DashboardScreen(data, today, { page = 2 }, { appViewModel.selectToday(); page = 1 }, { appViewModel.selectToday(); adding = true })
+                1 -> DiaryScreen(data, diaryScope, selectedDate, today, { appViewModel.selectDate(it) }, { adding = true }, busy, save)
                 else -> ProfileScreen(data, diaryScope, busy, save)
             }
         }
     }
 }
-
-private fun localToday() = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date

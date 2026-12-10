@@ -8,6 +8,8 @@ import dev.kbzhu.domain.time.DateSource
 import dev.kbzhu.domain.usecase.*
 import kotlinx.coroutines.CoroutineDispatcher
 import org.koin.dsl.module
+import org.koin.core.module.dsl.viewModel
+import dev.kbzhu.presentation.app.AppViewModel
 
 internal const val DIARY_SCOPE_ID = "loaded-diary"
 internal class LoadedDiaryScope
@@ -18,6 +20,7 @@ internal fun applicationModule(storage: LocalStorage, dateSource: DateSource, wo
     single { LocalDiaryRepositoryLoader(get(), worker) }
     single<DiaryRepositoryLoader> { DiarySessionLoader(get<LocalDiaryRepositoryLoader>(), getKoin()) }
     single { LoadDiaryUseCase(get()) }
+    viewModel { AppViewModel(get(), get()) }
 }
 
 internal fun diaryModule() = module {

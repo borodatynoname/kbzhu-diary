@@ -236,7 +236,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   или Activity не запускает повторные глобальные графы; обе платформы запускаются;
   конструкторы DI не выполняют операции хранения.
 
-- [ ] **R15 — Добавить ViewModel приложения.**
+- [x] **R15 — Добавить ViewModel приложения.**
   Зависимости: R14.
   Результат: вынести из корневой composable состояние загрузки/ошибки/повтора
   и обработку смены текущего дня. Внедрить источник времени, осмысленно назвать интервал обновления.
@@ -452,6 +452,8 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 | R13 | Выполнена, 10 декабря 2026 года | По официальным руководствам KMP ViewModel/Lifecycle и Koin и Maven metadata выбраны стабильные Lifecycle 2.11.0 и Koin 4.2.2 (4.3.0-Beta1 не используется). В каталоге и commonMain добавлены ViewModel/Runtime Compose и Koin core/Compose ViewModel. Kotlin/Gradle/toolchain не обновлялись. `:shared:jvmTest :androidApp:assembleDebug :shared:linkDebugFrameworkIosSimulatorArm64` прошли: 64 теста, 0 ошибок; зависимости разрешены, Android APK и iOS framework собраны. | Ветка от develop `a3452f4`; коммит `add shared lifecycle and dependency injection libraries`, публикация ожидается. |
 
 | R14 | Выполнена, 10 декабря 2026 года | Изолированный ApplicationGraph с платформенным LocalStorage, DateSource и асинхронным DiarySessionLoader. Успешная сессия и scoped use cases общие для процесса; ошибки не кэшируются. Android Application и iOS process-object владеют графом, Compose его не закрывает. Экраны временно получают scoped зависимости через Koin до их Route/ViewModel задач R17–R25. 69 JVM-тестов, Android APK/Kotlin iOS compilation и Xcode app build прошли. Проверены все определения, конкурентные корни, повтор и изоляция двух графов без I/O конструктора. Запуски Android/iOS успешны; Android Activity пересоздана поворотом с испорченным на диске QA-файлом без повторной загрузки, файл восстановлен. Первый Android запуск был перекрыт ANR System UI эмулятора; после закрытия системного диалога проверка прошла. | Коммит `assemble application owned dependency graph`; R13 `011d591`. Публикация ожидается. |
+
+| R15 | Выполнена, 10 декабря 2026 года | AppViewModel владеет загрузкой/ошибкой/повтором, текущим и выбранным днём. DateSource внедряется; DateRefreshPolicy.CHECK_INTERVAL = 30 секунд. LifecycleStartEffect запускает/останавливает проверку даты, collectAsStateWithLifecycle управляет подписками; корневая composable не открывает репозиторий. Проверены повтор/защита от дублирующих запросов, отмена при очистке ViewModelStore, новый владелец после отменённой загрузки, полночь, смена часового пояса, прошлый день и остановка таймера. 75 JVM-тестов, Android APK и Kotlin iOS compilation прошли. Итоговый native runtime выполняется после R16. | Коммит `move application loading and date tracking into view model`; R14 `8ed2956`. Публикация ожидается. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.
