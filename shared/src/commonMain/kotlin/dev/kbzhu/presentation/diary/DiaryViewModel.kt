@@ -19,7 +19,7 @@ internal class DiaryViewModel(
     private val deleteEntry: DeleteDiaryEntryUseCase,
     private val calculatePortion: CalculatePortionNutritionUseCase,
     dates: DateSource,
-    operations: OperationStatus,
+    private val operations: OperationStatus,
 ) : ViewModel() {
     private val diary = observe()
     private val mutableState = MutableStateFlow(DiaryUiState(dates.today(), dates.today()))
@@ -51,7 +51,7 @@ internal class DiaryViewModel(
     }
 
     fun selectDate(date: LocalDate): Boolean {
-        if (mutations.busy || date > state.value.today) return false
+        if (operations.busy.value || date > state.value.today) return false
         setSelection(date, state.value.today)
         return true
     }

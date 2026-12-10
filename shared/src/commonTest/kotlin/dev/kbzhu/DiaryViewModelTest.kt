@@ -103,6 +103,29 @@ class DiaryViewModelTest {
         } finally { store.clear(); runCurrent(); Dispatchers.resetMain() }
     }
 
+    @Test fun anotherOwnersPendingCommandBlocksDateChangesAndWrites() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val backing = InMemoryDiaryRepository()
+        val food = backing.saveFood(name = "Oats", nutrition = Nutrition.Zero)
+        val entry = backing.addEntry(food.id, today, 100.0)
+        val operations = OperationStatus(); val vm = vm(backing, operations)
+        val store = ViewModelStore().apply { put("diary", vm) }
+        try {
+            runCurrent()
+            assertTrue(operations.tryStart())
+            assertFalse(vm.selectDate(past))
+            assertEquals(today, vm.state.value.date)
+            vm.edit(entry.id); vm.changeGrams("37,5"); vm.savePortion(); runCurrent()
+            assertEquals(100.0, backing.data.value.entries.single().grams)
+            assertNotNull(vm.state.value.editing)
+            assertNull(vm.effect.value)
+            operations.finish()
+            vm.savePortion(); runCurrent()
+            assertEquals(37.5, backing.data.value.entries.single().grams)
+            assertTrue(vm.selectDate(past))
+        } finally { store.clear(); runCurrent(); Dispatchers.resetMain() }
+    }
+
     @Test fun ownerCancellationReleasesTheNavigationGuardWithoutAnErrorEffect() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         val backing = InMemoryDiaryRepository()

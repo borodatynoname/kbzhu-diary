@@ -29,13 +29,7 @@ import dev.kbzhu.presentation.app.AppLoadState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleStartEffect
 import org.koin.compose.viewmodel.koinViewModel
-import dev.kbzhu.domain.usecase.ObserveDiaryUseCase
-import dev.kbzhu.domain.repository.DiaryRepositoryException
-import dev.kbzhu.presentation.error.messageResource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-
-typealias SaveAction = (suspend () -> Unit, () -> Unit) -> Unit
 
 @Composable
 fun App(graph: ApplicationGraph) {
@@ -70,43 +64,18 @@ private fun AppRoute(graph: ApplicationGraph) {
 
 @Composable
 private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppViewModel) {
-    val observeDiary = koinInject<ObserveDiaryUseCase>(scope = diaryScope)
-    val diary = observeDiary()
-    val data by diary.collectAsStateWithLifecycle()
     val navigation = appState.navigation
     val addFood = navigation.addFood
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    var legacyBusy by remember { mutableStateOf(false) }
     val operations = koinInject<OperationStatus>(scope = diaryScope)
-    val mutationBusy by operations.busy.collectAsStateWithLifecycle()
-    val busy = legacyBusy || mutationBusy
-    val canNavigate = { !legacyBusy && !operations.busy.value }
+    val busy by operations.busy.collectAsStateWithLifecycle()
+    val canNavigate = { !operations.busy.value }
     val showMessage: (StringResource) -> Unit = { message -> scope.launch { snackbar.showSnackbar(getString(message)) } }
     val today = appState.today
     val selectedDate = navigation.selectedDate
-    val save: SaveAction = { operation, success ->
-        if (!busy) {
-            legacyBusy = true
-            scope.launch {
-                try {
-                    operation()
-                    focusManager.clearFocus()
-                    keyboard?.hide()
-                    success()
-                }
-                catch (e: CancellationException) { throw e }
-                catch (e: DiaryRepositoryException) {
-                    snackbar.showSnackbar(getString(e.messageResource()))
-                }
-                catch (_: Exception) {
-                    snackbar.showSnackbar(getString(Res.string.save_error))
-                } finally { legacyBusy = false }
-            }
-        }
-    }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = addFood != null || navigation.tab != AppTab.Home,
@@ -152,8 +121,13 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
                     { if (canNavigate()) appViewModel.closeAddFood() },
                     { if (appViewModel.state.value.navigation.addFood?.id == addFood.id) appViewModel.foodAdded() }, showMessage)
             } else when (navigation.tab) {
-                AppTab.Home -> HomeRoute(diaryScope, today, { appViewModel.selectTab(AppTab.Profile) }, appViewModel::showDiaryToday, appViewModel::openAddFood)
-                AppTab.Diary -> DiaryRoute(diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, showMessage)
+                AppTab.Home -> HomeRoute(diaryScope, today,
+                    { if (canNavigate()) appViewModel.selectTab(AppTab.Profile) },
+                    { if (canNavigate()) appViewModel.showDiaryToday() },
+                    { if (canNavigate()) appViewModel.openAddFood() })
+                AppTab.Diary -> DiaryRoute(diaryScope, selectedDate, today,
+                    { if (canNavigate()) appViewModel.selectDate(it) },
+                    { if (canNavigate()) appViewModel.openAddFood() }, showMessage)
                 AppTab.Profile -> ProfileRoute(diaryScope, showMessage)
             }
         }

@@ -12,7 +12,6 @@ import dev.kbzhu.presentation.profile.ProfileEvent
 import dev.kbzhu.presentation.profile.ProfileTextField
 import dev.kbzhu.domain.model.ActivityLevel
 import dev.kbzhu.domain.model.Sex
-import dev.kbzhu.domain.model.UserProfile
 import dev.kbzhu.domain.model.WeightGoal
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.stringResource

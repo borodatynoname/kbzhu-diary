@@ -112,7 +112,10 @@ final class NutritionFlowTests: XCTestCase {
 
     func testRussianCalendarCanOpenAndCancel() {
         tap("Дневник")
-        tap("Декабрь 2026")
+        let month = DateFormatter()
+        month.locale = Locale(identifier: "ru_RU")
+        month.dateFormat = "LLLL yyyy"
+        tap(month.string(from: Date()).capitalized)
         expect("Выберите день")
         tap("Отмена")
         expect("Дневник питания")

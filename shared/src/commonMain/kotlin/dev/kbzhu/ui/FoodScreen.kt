@@ -22,7 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close: () -> Unit) {
     val mode = state.mode
     val selected = state.selected
-    val busy = state.busy
+    val busy = state.busy || state.completed
     val date = state.date
     val foods = state.foods
     val draft = state.newFood
