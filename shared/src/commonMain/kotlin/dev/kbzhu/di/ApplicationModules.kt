@@ -13,6 +13,7 @@ import dev.kbzhu.presentation.app.AppViewModel
 import dev.kbzhu.presentation.home.HomeViewModel
 import dev.kbzhu.presentation.diary.DiaryViewModel
 import dev.kbzhu.presentation.operation.OperationStatus
+import dev.kbzhu.presentation.food.FoodViewModel
 
 internal const val DIARY_SCOPE_ID = "loaded-diary"
 internal class LoadedDiaryScope
@@ -28,6 +29,7 @@ internal fun applicationModule(storage: LocalStorage, dateSource: DateSource, wo
 
 internal fun diaryModule() = module {
     scope<LoadedDiaryScope> {
+        viewModel { parameters -> FoodViewModel(get(), get(), get(), get(), get(), get(), parameters.get(), parameters.get()) }
         scoped { OperationStatus() }
         viewModel { DiaryViewModel(get(), get(), get(), get(), get(), get()) }
         viewModel { HomeViewModel(get(), get()) }

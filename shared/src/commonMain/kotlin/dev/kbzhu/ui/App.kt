@@ -148,7 +148,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (addFood != null) key(addFood.id) {
-                AddFoodScreen(data, diaryScope, addFood.date, busy, save, appViewModel::closeAddFood, appViewModel::foodAdded)
+                FoodRoute(diaryScope, addFood, appViewModel, busy, save, appViewModel::closeAddFood, appViewModel::foodAdded)
             } else when (navigation.tab) {
                 AppTab.Home -> HomeRoute(diaryScope, today, { appViewModel.selectTab(AppTab.Profile) }, appViewModel::showDiaryToday, appViewModel::openAddFood)
                 AppTab.Diary -> DiaryRoute(diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, showMessage)

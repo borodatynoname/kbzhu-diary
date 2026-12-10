@@ -1,5 +1,8 @@
 package dev.kbzhu.presentation.app
 
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import dev.kbzhu.presentation.food.FoodDraftPersistence
 import androidx.lifecycle.SavedStateHandle
 import dev.kbzhu.presentation.navigation.*
 import androidx.lifecycle.ViewModel
@@ -21,12 +24,13 @@ import kotlinx.datetime.LocalDate
 internal class AppViewModel(
     private val loadDiary: LoadDiaryUseCase,
     private val dates: DateSource,
-    savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
     private val initialToday = dates.today()
     private val navigationState = NavigationSavedState(savedStateHandle)
     private val mutableState = MutableStateFlow(AppUiState(AppLoadState.Loading, initialToday, navigationState.restore(initialToday)))
     val state = mutableState.asStateFlow()
+    private val addFoodOwners = mutableMapOf<Long, ViewModelStoreOwner>()
     private var loadJob: Job? = null
     private var dateJob: Job? = null
 
@@ -59,9 +63,10 @@ internal class AppViewModel(
 
     fun selectToday() { selectDate(state.value.today) }
 
-    fun selectTab(tab: AppTab) { navigate { it.copy(tab = tab, addFood = null) } }
+    fun selectTab(tab: AppTab) { closeAddFood(); navigate { it.copy(tab = tab) } }
 
     fun showDiaryToday() {
+        closeAddFood()
         navigate { it.copy(tab = AppTab.Diary, selectedDate = state.value.today, addFood = null) }
     }
 
@@ -75,10 +80,29 @@ internal class AppViewModel(
         }
     }
 
-    fun closeAddFood() { navigate { it.copy(addFood = null) } }
+    fun closeAddFood() {
+        val id = state.value.navigation.addFood?.id
+        navigate { it.copy(addFood = null) }
+        id?.let(::clearFoodVisit)
+    }
+
+    fun addFoodOwner(id: Long): ViewModelStoreOwner = addFoodOwners.getOrPut(id) {
+        object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() }
+    }
+    fun foodDraftPersistence(id: Long) = FoodDraftPersistence(savedStateHandle, id)
+    private fun clearFoodVisit(id: Long) {
+        addFoodOwners.remove(id)?.viewModelStore?.clear()
+        FoodDraftPersistence.clear(savedStateHandle, id)
+    }
+    override fun onCleared() {
+        addFoodOwners.values.forEach { it.viewModelStore.clear() }
+        addFoodOwners.clear()
+    }
 
     fun foodAdded() {
+        val id = state.value.navigation.addFood?.id
         navigate { it.copy(tab = AppTab.Diary, selectedDate = it.addFood?.date ?: it.selectedDate, addFood = null) }
+        id?.let(::clearFoodVisit)
     }
 
     fun back(): Boolean {
