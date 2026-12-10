@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import dev.kbzhu.ui.theme.ScreenLayoutTokens
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.presentation.profile.ProfileUiState
 import dev.kbzhu.presentation.profile.ProfileEvent
@@ -27,11 +28,11 @@ internal fun ProfileScreen(state: ProfileUiState, onEvent: (ProfileEvent) -> Uni
     val sex = form.sex
     val activity = form.activity
     val goal = form.goal
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(ScreenLayoutTokens.ContentPadding),verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.FormSectionSpacing)) {
         ScreenHeading(stringResource(Res.string.profile), stringResource(Res.string.profile_subtitle))
         AppCard {
-            Row(Modifier.fillMaxWidth(),verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing)) {
+                Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.SupportingTextSpacing)) {
                     Text(stringResource(Res.string.manual_goals),style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(Res.string.manual_goals_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -50,7 +51,7 @@ internal fun ProfileScreen(state: ProfileUiState, onEvent: (ProfileEvent) -> Uni
                 Text(stringResource(Res.string.formula_sex),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SegmentedOptions(sex,Sex.entries,{ if (it == Sex.Male) stringResource(Res.string.male) else stringResource(Res.string.female) },{ onEvent(ProfileEvent.SexChanged(it)) },!busy)
                 NumberField(age,{ onEvent(ProfileEvent.Text(ProfileTextField.Age, it)) },stringResource(Res.string.age_input),!busy)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing)) {
                     NumberField(height,{ onEvent(ProfileEvent.Text(ProfileTextField.Height, it)) },stringResource(Res.string.height_input),!busy,Modifier.weight(1f))
                     NumberField(weight,{ onEvent(ProfileEvent.Text(ProfileTextField.Weight, it)) },stringResource(Res.string.weight_input),!busy,Modifier.weight(1f))
                 }
@@ -70,13 +71,13 @@ internal fun ProfileScreen(state: ProfileUiState, onEvent: (ProfileEvent) -> Uni
         }
         ErrorText(state.error)
         if (state.saved) Text(stringResource(Res.string.goals_saved),color = MaterialTheme.colorScheme.primary)
-        Button(onClick = { onEvent(ProfileEvent.Save) },enabled = !busy,modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(Res.string.save_goals)) }
+        Button(onClick = { onEvent(ProfileEvent.Save) },enabled = !busy,modifier = Modifier.fillMaxWidth().heightIn(min = ScreenLayoutTokens.MinimumPrimaryButtonHeight)) { Text(stringResource(Res.string.save_goals)) }
         EstimateNote()
         AppCard {
             Text(stringResource(Res.string.local_only),style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.local_storage_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(ProfileLayoutTokens.EndSpacing))
     }
 }
 
@@ -87,4 +88,8 @@ private fun activityName(activity: ActivityLevel): String = when (activity) {
     ActivityLevel.Moderate -> stringResource(Res.string.activity_moderate)
     ActivityLevel.High -> stringResource(Res.string.activity_high)
     ActivityLevel.VeryHigh -> stringResource(Res.string.activity_very_high)
+}
+
+private object ProfileLayoutTokens {
+    val EndSpacing = 12.dp
 }

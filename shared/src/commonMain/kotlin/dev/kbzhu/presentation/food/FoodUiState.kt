@@ -2,6 +2,8 @@ package dev.kbzhu.presentation.food
 
 import dev.kbzhu.domain.model.Food
 import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.validation.FoodLimits
+import dev.kbzhu.presentation.formatting.formatEditableNumber
 import dev.kbzhu.presentation.input.NutritionField
 import dev.kbzhu.presentation.input.NutritionInputValues
 import kotlinx.datetime.LocalDate
@@ -17,7 +19,7 @@ internal data class FoodUiState(
     val search: String = "",
     val selectedId: String? = null,
     val selected: Food? = null,
-    val grams: String = "100",
+    val grams: String = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS),
     val preview: Nutrition? = null,
     val portionError: StringResource? = null,
     val newFood: FoodFormState = FoodFormState(),

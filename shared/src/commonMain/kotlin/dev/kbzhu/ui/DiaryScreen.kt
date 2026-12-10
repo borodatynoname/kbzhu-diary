@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import dev.kbzhu.ui.theme.*
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.presentation.diary.DiaryUiState
 import dev.kbzhu.presentation.diary.DiaryEvent
@@ -35,7 +36,7 @@ internal fun DiaryScreen(state: DiaryUiState, onEvent: (DiaryEvent) -> Unit, ope
     val entries = state.entries
     val total = state.total
     val selectDate: (LocalDate) -> Unit = { onEvent(DiaryEvent.SelectDate(it)) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = ScreenLayoutTokens.FloatingActionContentPadding, verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.SectionSpacing)) {
         item { ScreenHeading(stringResource(Res.string.diary_title), if (date == today) stringResource(Res.string.today_date, dateLabel(date)) else dateLabel(date)) }
         item { WeekCalendar(state.markedDates, date, today, selectDate, { datePicker = true }, busy) }
         item {
@@ -46,7 +47,7 @@ internal fun DiaryScreen(state: DiaryUiState, onEvent: (DiaryEvent) -> Unit, ope
                 }
                 state.target?.let { target ->
                     LinearProgressIndicator(progress = { (total.calories / target.calories).toFloat().coerceIn(0f,1f) },
-                        modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, gapSize = 0.dp, drawStopIndicator = {})
+                        modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, gapSize = ProgressIndicatorTokens.Gap, drawStopIndicator = {})
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(Res.string.protein_amount, formatGrams(total.protein)), style = MaterialTheme.typography.labelLarge, color = macroColor(ProteinColor))
@@ -65,14 +66,14 @@ internal fun DiaryScreen(state: DiaryUiState, onEvent: (DiaryEvent) -> Unit, ope
             AppCard {
                 Text(stringResource(Res.string.entries_empty), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(Res.string.entries_empty_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(onClick = openAdd, enabled = !busy) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.add_food)) }
+                Button(onClick = openAdd, enabled = !busy) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(ScreenLayoutTokens.ActionIconSpacing)); Text(stringResource(Res.string.add_food)) }
             }
         }
         items(entries, key = { it.id }) { entry ->
             AppCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing), verticalAlignment = Alignment.CenterVertically) {
                     FoodEmblem()
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.SupportingTextSpacing)) {
                         Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(Res.string.grams_amount, formatGrams(entry.grams)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -104,35 +105,35 @@ private fun WeekCalendar(markedDates: Set<LocalDate>, date: LocalDate, today: Lo
     val start = weekStart(date)
     AppCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { selectDate(date.minus(7,DateTimeUnit.DAY)) }, enabled = !busy) { LineIcon(AppIcon.Back, stringResource(Res.string.previous_week)) }
+            IconButton(onClick = { selectDate(date.minus(WeekCalendarTokens.DaysPerWeek,DateTimeUnit.DAY)) }, enabled = !busy) { LineIcon(AppIcon.Back, stringResource(Res.string.previous_week)) }
             TextButton(onClick = openCalendar, enabled = !busy, modifier = Modifier.weight(1f)) {
                 Text(monthLabel(date), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.width(7.dp)); LineIcon(AppIcon.Calendar, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(WeekCalendarTokens.MonthIconSpacing)); LineIcon(AppIcon.Calendar, modifier = Modifier.size(WeekCalendarTokens.MonthIconSize))
             }
-            IconButton(onClick = { selectDate(minOf(date.plus(7,DateTimeUnit.DAY),today)) }, enabled = start.plus(7,DateTimeUnit.DAY) <= today && !busy) { LineIcon(AppIcon.Next, stringResource(Res.string.next_week)) }
+            IconButton(onClick = { selectDate(minOf(date.plus(WeekCalendarTokens.DaysPerWeek,DateTimeUnit.DAY),today)) }, enabled = start.plus(WeekCalendarTokens.DaysPerWeek,DateTimeUnit.DAY) <= today && !busy) { LineIcon(AppIcon.Next, stringResource(Res.string.next_week)) }
         }
         Row(Modifier.fillMaxWidth()) {
-            repeat(7) { index ->
+            repeat(WeekCalendarTokens.DaysPerWeek) { index ->
                 val day = start.plus(index,DateTimeUnit.DAY)
                 val selected = day == date
                 val dayDescription = dateLabel(day)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.SupportingTextSpacing)) {
                     Text(weekdayLabels()[index], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { selectDate(day) }, enabled = day <= today && !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {
+                        modifier = Modifier.fillMaxWidth().heightIn(min = WeekCalendarTokens.MinimumDayTouchHeight).semantics(mergeDescendants = true) {
                             contentDescription = dayDescription
                             this.selected = selected
                             if (day > today || busy) disabled()
                         },
-                        shape = CircleShape, contentPadding = PaddingValues(0.dp),
+                        shape = CircleShape, contentPadding = PaddingValues(),
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         )) {
-                        Column(Modifier.size(36.dp).background(
+                        Column(Modifier.size(WeekCalendarTokens.DayCircleSize).background(
                             if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(day.day.toString(), style = MaterialTheme.typography.titleMedium)
-                            Box(Modifier.size(4.dp).background(
+                            Box(Modifier.size(WeekCalendarTokens.EntryMarkerSize).background(
                                 if (day !in markedDates) androidx.compose.ui.graphics.Color.Transparent
                                 else if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary, CircleShape))
                         }
@@ -155,7 +156,7 @@ private fun CalendarDialog(date: LocalDate, today: LocalDate, dismiss: () -> Uni
     DatePickerDialog(onDismissRequest = dismiss,
         confirmButton = { TextButton(onClick = { state.selectedDateMillis?.let { confirm(Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date) } }) { Text(stringResource(Res.string.choose)) } },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(Res.string.cancel)) } }) {
-        DatePicker(state = state, showModeToggle = false, title = { Text(stringResource(Res.string.choose_day),Modifier.padding(24.dp)) })
+        DatePicker(state = state, showModeToggle = false, title = { Text(stringResource(Res.string.choose_day),Modifier.padding(DiaryDialogTokens.CalendarTitlePadding)) })
     }
 }
 
@@ -163,7 +164,7 @@ private fun CalendarDialog(date: LocalDate, today: LocalDate, dismiss: () -> Uni
 private fun PortionDialog(editor: PortionEditorState, busy: Boolean, dismiss: () -> Unit, changeGrams: (String) -> Unit, confirm: () -> Unit) {
     AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text(stringResource(Res.string.edit_portion)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(DiaryDialogTokens.ContentSpacing)) {
                 Text(editor.entry.foodName, style = MaterialTheme.typography.titleMedium)
                 NumberField(editor.grams,changeGrams,stringResource(Res.string.portion_grams),!busy)
                 editor.preview?.let { NutritionPreview(it) }
@@ -172,4 +173,18 @@ private fun PortionDialog(editor: PortionEditorState, busy: Boolean, dismiss: ()
         },
         confirmButton = { TextButton(onClick = confirm,enabled = !busy) { Text(stringResource(Res.string.save)) } },
         dismissButton = { TextButton(onClick = dismiss,enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
+}
+
+private object WeekCalendarTokens {
+    const val DaysPerWeek = 7
+    val MonthIconSpacing = 7.dp
+    val MonthIconSize = 19.dp
+    val MinimumDayTouchHeight = 48.dp
+    val DayCircleSize = 36.dp
+    val EntryMarkerSize = 4.dp
+}
+
+private object DiaryDialogTokens {
+    val CalendarTitlePadding = 24.dp
+    val ContentSpacing = 14.dp
 }

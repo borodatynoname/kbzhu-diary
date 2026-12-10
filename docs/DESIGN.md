@@ -43,3 +43,13 @@ Pixel comparisons exclude the system status/gesture bars. Captures after scrolli
 different offsets; compare the actual controls and their spacing separately rather than
 claiming the entire scrolled viewport is pixel-identical. Vector path coordinates stay local
 in the icon renderer; they are drawing geometry, not screen spacing or domain constants.
+
+
+`ScreenLayoutTokens` defines shared screen insets, section/row rhythm, primary-action
+minimum height and bottom clearance for the floating action button. Individual screens
+keep their own small private token groups for calorie-ring geometry, macro typography,
+calendar day/marker sizes, food-editor maximum height and recovery layout. Home-specific
+text styles merge with LocalTextStyle to retain the original inherited font/line metrics.
+Zero progress gaps and zero navigation elevation are deliberate named settings. Layout
+weights and normalized progress bounds remain structural expressions; icon path coordinates
+remain local drawing geometry. Domain validation/formula policies are independent of UI tokens.

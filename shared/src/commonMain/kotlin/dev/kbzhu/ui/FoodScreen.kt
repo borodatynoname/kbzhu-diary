@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.kbzhu.ui.theme.ScreenLayoutTokens
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.presentation.food.*
 import dev.kbzhu.presentation.input.NutritionField
@@ -28,9 +29,9 @@ internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close:
     val draft = state.newFood
     val scroll = rememberLazyListState()
     LaunchedEffect(mode, state.selectedId) { scroll.scrollToItem(0) }
-    LazyColumn(Modifier.fillMaxSize().imePadding(), state = scroll, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().imePadding(), state = scroll, contentPadding = PaddingValues(ScreenLayoutTokens.ContentPadding), verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.SectionSpacing)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FoodLayoutTokens.HeaderSpacing)) {
                 IconButton(onClick = close, enabled = !busy) { LineIcon(AppIcon.Back,stringResource(Res.string.close_add)) }
                 ScreenHeading(stringResource(Res.string.add_food), dateLabel(date))
             }
@@ -49,7 +50,7 @@ internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close:
         } else if (selected != null) {
             item {
                 AppCard {
-                    Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing)) {
                         FoodEmblem()
                         Column(Modifier.weight(1f)) {
                             Text(selected.name,style = MaterialTheme.typography.titleLarge)
@@ -60,7 +61,7 @@ internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close:
                     NumberField(state.grams,{ onEvent(FoodEvent.Grams(it)) },stringResource(Res.string.portion_grams),!busy)
                     state.preview?.let { NutritionPreview(it) }
                     ErrorText(state.portionError)
-                    Button(onClick = { onEvent(FoodEvent.AddEntry) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(6.dp)); Text(stringResource(Res.string.add_to_diary)) }
+                    Button(onClick = { onEvent(FoodEvent.AddEntry) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(ScreenLayoutTokens.ActionIconSpacing)); Text(stringResource(Res.string.add_to_diary)) }
                 }
             }
         } else {
@@ -74,9 +75,9 @@ internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close:
             }
             items(foods,key = { it.id }) { food ->
                 AppCard {
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(12.dp),verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing),verticalAlignment = Alignment.CenterVertically) {
                         FoodEmblem()
-                        Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(FoodLayoutTokens.DescriptionSpacing)) {
                             Text(food.name,style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(Res.string.calories_per_100g, formatCalories(food.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
                         }
@@ -91,11 +92,11 @@ internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close:
                 }
             }
         }
-        item { Spacer(Modifier.height(20.dp)) }
+        item { Spacer(Modifier.height(ScreenLayoutTokens.ContentPadding)) }
     }
     state.editing?.let { editor ->
         AlertDialog(onDismissRequest = { if (!busy) onEvent(FoodEvent.DismissEdit) },title = { Text(stringResource(Res.string.edit_food)) },
-            text = { Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            text = { Column(Modifier.heightIn(max = FoodLayoutTokens.EditorMaximumHeight).verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing)) {
                 FoodInputs(editor.form,{ onEvent(FoodEvent.EditName(it)) },{ field, value -> onEvent(FoodEvent.EditNutrient(field, value)) },!busy)
                 ErrorText(editor.form.error)
             } },
@@ -114,4 +115,10 @@ private fun FoodInputs(form: FoodFormState, changeName: (String) -> Unit, change
     Text(stringResource(Res.string.nutrition_per_100g),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
     NutritionInputs(form.nutrition,changeNutrition,enabled)
     Text(stringResource(Res.string.food_limits_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private object FoodLayoutTokens {
+    val HeaderSpacing = 10.dp
+    val DescriptionSpacing = 3.dp
+    val EditorMaximumHeight = 440.dp
 }
