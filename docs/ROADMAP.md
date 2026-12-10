@@ -1,12 +1,13 @@
 # Roadmap
 
-## Current stage: final architecture-refactoring handoff
+## Completed stage 7: architecture-refactoring handoff
 
 The detailed task/dependency/evidence source is [refactoring/PLAN.md](refactoring/PLAN.md).
 Read it and [AGENTS.md](../AGENTS.md) before continuing. Stages 1–6 were merged by the owner
 into develop through PRs #1–#6. Stage 7 (R30–R33) is on `refactoring/stage-7`, based on
-`9c0bb36`; publication/audit status is recorded in the plan. Its PR targets develop and must
-not be merged automatically. Main remains unchanged.
+`9c0bb36`. R00–R33 are complete. [PR #7](https://github.com/borodatynoname/kbzhu-diary/pull/7)
+is published, ready for review and targets develop; it has not been merged. Main remains unchanged.
+Only the owner may request merging. Publication/audit evidence is recorded in the plan.
 
 The implementation now has pure domain models/contracts/use cases, versioned data DTOs and
 repository implementation, process-owned Koin wiring, shared feature ViewModels, stateless
