@@ -144,7 +144,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
                 AddFoodScreen(data, diaryScope, addFood.date, busy, save, appViewModel::closeAddFood, appViewModel::foodAdded)
             } else when (navigation.tab) {
                 AppTab.Home -> HomeRoute(diaryScope, today, { appViewModel.selectTab(AppTab.Profile) }, appViewModel::showDiaryToday, appViewModel::openAddFood)
-                AppTab.Diary -> DiaryScreen(data, diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, busy, save)
+                AppTab.Diary -> DiaryRoute(diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, busy, save)
                 AppTab.Profile -> ProfileScreen(data, diaryScope, busy, save)
             }
         }
