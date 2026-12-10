@@ -8,7 +8,12 @@ Stage 1 was merged by the owner through Pull Request #1 into develop (269d0ef).
 Stage 2 (R05–R08) was merged by the owner through Pull Request #2 into develop (6d5436b).
 Stage 3 (R09–R12) was merged by the owner through Pull Request #3 into develop (a3452f4).
 Stage 4 (R13–R16) was merged by the owner through Pull Request #4 into develop (38d7a1c).
-Stage 5 (R17–R25) runs on refactoring/stage-5; its Pull Request will target develop.
+Stage 5 (R17–R25) is complete on refactoring/stage-5 and published in
+[Pull Request #5](https://github.com/borodatynoname/kbzhu-diary/pull/5) targeting develop; it is not merged.
+Feature ViewModels/Routes own state, commands and acknowledged effects; screens are stateless
+for business data. Final checks: 97 JVM tests, Android debug/Lint (zero issues), iOS Simulator
+compilation/Xcode build and two iOS XCTest UI tests passed. Android final profile/library and
+exact open-draft rotation/process restoration also passed. Stage 6 (R26–R28) is next and has not started.
 Main remains unchanged. Detailed evidence is in the linked plan.
 
 

@@ -146,3 +146,52 @@ of an open add-food draft after background process kill/relaunch, including its 
 text/date and a clean subsequent visit. This is separate from force-stop/cold-launch
 semantics. UIKit controller reconstruction was not separately automated in this stage;
 its process-owned graph wiring and shared-root tests complement real iOS launch/relaunch.
+
+
+## Stage-5 feature state coverage
+
+Feature tests execute on JVM with a deterministic Main dispatcher and ViewModelStore owners:
+
+- HomeViewModelTest checks empty data/missing goals, bounded fractions, real over-goal
+  percentages, repository updates and midnight/date changes without Compose.
+- DiaryViewModelTest checks independent days, future-date rejection, exact editable grams,
+  invalid portions, failed saves/deletes with explicit retry, duplicate events, cancellation
+  and a pending command in another owner blocking navigation/mutation.
+- FoodViewModelTest checks the returned product ID, failed-portion retry without another
+  food creation, search/edit/delete with historical snapshots, per-visit retention/clear,
+  primitive checkpoints and interrupted commands without automatic replay.
+- ProfileViewModelTest checks estimates/manual switching, exact persisted values, saved
+  profile retention, unsaved edits during unrelated updates, limits, independent manual
+  energy, failure/retry, duplicate events and owner cancellation.
+
+The full suite now has 97 JVM tests, with no business tests claimed as native unit tests.
+Source auditing verifies that *Screen.kt files contain no DI/repository/use-case lookup,
+input parsing or persistence coroutine scopes. Scroll positions, dropdown expansion and
+calendar selection/visibility deliberately remain local UI mechanics.
+
+Android checks use the disposable Kbzhu_Redesign_QA emulator. Each scenario backs up and
+restores that QA app's JSON bytes; only that device's rotation is changed and restored.
+The frozen v1 fixture includes renamed/deleted foods and precise manual goals/portions.
+Checks cover profile errors/calculation/dropdown/manual goals, search/edit/reuse/delete,
+portion errors/deletion, past dates, Russian calendar and disabled future dates, Back and
+Home callbacks, cold storage reload, Activity rotation and saved-state process recreation.
+An open food visit must restore exact text (including comma input) and its selected day;
+a closed visit must not leak its draft into another visit. Corrupt/unsupported load + Retry
+must leave the original document unchanged until valid data is explicitly restored.
+
+The iOS XCTest suite contains two UI tests, run on the disposable iPhone 17/iOS 27.2 QA
+simulator. The main scenario starts from an empty installation and checks calculated/manual
+goals, food creation, fractional portion, week navigation, cold launch, portion edit/error,
+food search/edit/delete without rewriting historical nutrition, and selected entry deletion.
+The calendar test opens/cancels the Russian monthly picker without changing diary data.
+Action lookup excludes keyboard delete keys that share the localized Delete label.
+Modal input avoids background keyboard-dismiss taps that would cancel the dialog.
+
+Executed on 2026-12-10 after root cleanup: 97 JVM tests, Android debug/Lint (zero issues),
+Kotlin iOS Simulator compilation, Xcode build and both XCTest UI tests passed with no
+failures (`/private/tmp/kbzhu-stage5-final.xcresult`). Android profile, food library/history
+and open-draft rotation/process restoration were repeated on the final APK and passed.
+The QA JSON bytes/rotation were restored; only the task's disposable devices were stopped.
+Earlier stage-5 navigation, portion, calendar and load/retry scenarios also passed.
+UIKit controller reconstruction and iOS process restoration of unsaved drafts are not
+separately automated or promised. The real iOS cold-launch check reloads persistent JSON.
