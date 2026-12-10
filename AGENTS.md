@@ -11,6 +11,15 @@ read docs/refactoring/PLAN.md before starting or resuming. Load only relevant fi
   Keep versioned DTOs/mappings in data; preserve frozen v1 fixtures when changing storage.
 - Load storage asynchronously through the domain loader contract. Keep atomic write and
   state publication consistent under cancellation; do not expose raw exception text in UI.
+- ApplicationGraph is process-owned (Android Application / iOS process object), with an
+  async successful diary session shared across root owners. Do not start/close graphs in
+  composition; do not allocate a new graph per Activity/controller or close it on UI
+  disposal. Platform entry points resolve the process owner. Koin stays in DI/UI boundaries.
+- AppViewModel belongs to the native ViewModelStore; use lifecycle-aware collection and
+  DateSource for current-day behavior. Navigation uses typed tabs and per-add-visit IDs;
+  SavedStateHandle stores only primitive UI navigation, not persistent diary data.
+- Feature functions currently resolve scoped use cases temporarily. Remove that DI lookup
+  when implementing their Route/ViewModel tasks R17–R25; keep domain/data constructor-injected.
 - Use the version catalog, stable compatible dependencies, and Gradle Wrapper.
 - Use constructor injection; avoid unnecessary modules, frameworks, and abstractions.
 - Route application commands and calculation previews through domain use cases. Keep

@@ -9,6 +9,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
+import dev.kbzhu.presentation.food.FoodInputMode
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,7 +19,8 @@ import dev.kbzhu.domain.usecase.CalculatePortionNutritionUseCase
 import dev.kbzhu.domain.usecase.AddDiaryEntryUseCase
 import dev.kbzhu.domain.usecase.SaveFoodUseCase
 import dev.kbzhu.domain.usecase.DeleteFoodUseCase
-import dev.kbzhu.domain.repository.DiaryRepository
+import org.koin.core.scope.Scope
+import org.koin.compose.koinInject
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.Food
 import dev.kbzhu.domain.model.Nutrition
@@ -32,17 +36,19 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
-    val calculatePortion = remember { CalculatePortionNutritionUseCase() }
-    val addEntry = remember(repo) { AddDiaryEntryUseCase(repo) }
-    val saveFood = remember(repo) { SaveFoodUseCase(repo) }
-    val deleteFood = remember(repo) { DeleteFoodUseCase(repo) }
-    var mode by rememberSaveable { mutableIntStateOf(if (data.foods.isEmpty()) 1 else 0) }
+internal fun AddFoodScreen(data: DiarySnapshot, diaryScope: Scope, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
+    val calculatePortion = koinInject<CalculatePortionNutritionUseCase>(scope = diaryScope)
+    val addEntry = koinInject<AddDiaryEntryUseCase>(scope = diaryScope)
+    val saveFood = koinInject<SaveFoodUseCase>(scope = diaryScope)
+    val deleteFood = koinInject<DeleteFoodUseCase>(scope = diaryScope)
+    var mode by rememberSaveable(stateSaver = foodModeSaver) {
+        mutableStateOf(if (data.foods.isEmpty()) FoodInputMode.Create else FoodInputMode.Library)
+    }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf(formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS)) }
     var search by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<StringResource?>(null) }
-    var draft by remember { mutableStateOf(FoodDraft()) }
+    var draft by rememberSaveable(stateSaver = FoodDraft.stateSaver) { mutableStateOf(FoodDraft()) }
     var editing by remember { mutableStateOf<Food?>(null) }
     var deleting by remember { mutableStateOf<Food?>(null) }
     val selected = data.foods.find { it.id == selectedId }
@@ -56,8 +62,8 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
                 ScreenHeading(stringResource(Res.string.add_food), dateLabel(date))
             }
         }
-        item { SegmentedOptions(mode,listOf(0,1),{ if (it == 0) stringResource(Res.string.my_foods) else stringResource(Res.string.new_food) },{ mode = it; selectedId = null; error = null },!busy) }
-        if (mode == 1) {
+        item { SegmentedOptions(mode,FoodInputMode.entries,{ if (it == FoodInputMode.Library) stringResource(Res.string.my_foods) else stringResource(Res.string.new_food) },{ mode = it; selectedId = null; error = null },!busy) }
+        if (mode == FoodInputMode.Create) {
             item {
                 AppCard {
                     Text(stringResource(Res.string.new_food),style = MaterialTheme.typography.titleLarge)
@@ -69,7 +75,7 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
                             var savedFoodId: String? = null
                             save({ savedFoodId = saveFood(name = name,nutrition = nutrition).id }, {
                                 selectedId = savedFoodId
-                                grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS); draft = FoodDraft(); mode = 0
+                                grams = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS); draft = FoodDraft(); mode = FoodInputMode.Library
                             })
                         }
                     },enabled = !busy,modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.save_food)) }
@@ -102,7 +108,7 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
                 AppCard {
                     Text(if (data.foods.isEmpty()) stringResource(Res.string.foods_empty) else stringResource(Res.string.search_empty),style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(Res.string.foods_reuse_hint),color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { mode = 1 },enabled = !busy) { Text(stringResource(Res.string.create_food)) }
+                    TextButton(onClick = { mode = FoodInputMode.Create },enabled = !busy) { Text(stringResource(Res.string.create_food)) }
                 }
             }
             items(foods,key = { it.id }) { food ->
@@ -141,7 +147,21 @@ internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: Loc
     }
 }
 
+private val foodModeSaver = Saver<FoodInputMode, String>(
+    save = { it.name }, restore = { name -> FoodInputMode.entries.firstOrNull { it.name == name } ?: FoodInputMode.Library },
+)
+
 private class FoodDraft(food: Food? = null) {
+    companion object {
+        val stateSaver = listSaver<FoodDraft, String>(
+            save = { listOf(it.name, it.nutrition.calories, it.nutrition.protein, it.nutrition.fat, it.nutrition.carbs) },
+            restore = { values -> FoodDraft().apply {
+                name = values[0]
+                nutrition.calories = values[1]; nutrition.protein = values[2]
+                nutrition.fat = values[3]; nutrition.carbs = values[4]
+            } },
+        )
+    }
     var name by mutableStateOf(food?.name.orEmpty())
     val nutrition = NutritionFields(food?.per100g)
     var error by mutableStateOf<StringResource?>(null)

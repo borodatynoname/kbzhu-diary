@@ -18,11 +18,12 @@ screens. Simple screen state and constructor injection avoid navigation/DI frame
 This MVP is being refactored incrementally. Domain owns pure business models and
 repository/loading contracts. Data implements those contracts and owns serialization,
 file-format versioning and platform persistence. The dependency direction is
-`ui -> domain <- data`; platform entry points construct the current graph manually.
+`ui -> domain <- data`; platform entry points initialize Koin with platform storage.
 The application loads/observes through use cases; screens invoke use cases for mutations
-and calculation previews. They still accept the domain repository to construct their
-use cases with remember until the later DI/ViewModel migration. There is no Koin
-container or per-screen ViewModel yet.
+and calculation previews. Koin supplies application/loaded-diary dependencies; AppViewModel owns root loading,
+date tracking and navigation. Feature screens still resolve their scoped use cases in
+monolithic UI functions until their later Route/ViewModel migration. Feature ViewModels
+and stateless screen contents are not implemented yet.
 
 The `jvm` target runs shared tests; its source set supplies the calendar locale needed
 to compile the shared UI. The Android/iOS source sets contain real platform adapters.
@@ -40,8 +41,8 @@ The stage-1 changes retain the current repository/UI architecture while clarifyi
 - `presentation/input`: unsigned decimal text parsing with comma/dot support.
 - `presentation/formatting`: calorie/gram display and lossless editable-number formatting.
 
-Screens remain under `ui` until their later ViewModel/stateless migration. DI remains
-a subsequent task. Stages 2 and 3 introduce the boundaries below.
+Screens remain under `ui` until their later feature ViewModel/stateless migration.
+Stages 2–4 introduce the boundaries below.
 Model type names changed without changing version-1 JSON field names or enum values.
 Frozen fictional JSON documents in `Version1DiaryFixtures` cover old defaults, profiles,
 manual precision, historical snapshots, and round-trip behavior independently of fixture generation.
@@ -81,7 +82,7 @@ and [Android KMP resource setup](https://developer.android.com/kotlin/multiplatf
   The worker dispatcher is constructor-injected by the loader, defaulting to Default;
   platform adapters use IO. One loaded repository is the intended owner of a diary file;
   its mutex does not provide synchronization between independent instances/processes.
-  Application graph lifetime is addressed in the later DI/lifecycle stage.
+  Stage 4 now ensures one loaded repository per application graph.
 - Android uses a synced temporary file plus atomic move; iOS uses Foundation atomic
   replacement in private application storage. Neither adapter performs file reads/writes
   during construction. Small local versioned JSON remains sufficient for this MVP.
@@ -135,9 +136,9 @@ a failed portion can be retried with the returned food identity without creating
 food. Cancellation during commit retains the repository semantics described above;
 observe/reload committed state before deciding to retry creation.
 
-Manual wiring in App/screens is the current implementation, not a DI framework or
-stateless-screen migration. Graph lifetime and lifecycle-aware collection remain tasks
-R13–R25. No new dependencies or storage-format changes were needed for stage 3.
+Stage 3 introduced these operations without changing the storage format. Stage 4 supplies
+them through Koin and makes root collection lifecycle-aware; feature ViewModels and
+stateless screen contents remain tasks R17–R25.
 
 ## Toolchain
 Verified against published Maven metadata and official documentation on 2026-12-05:
@@ -184,3 +185,74 @@ state, validation, and calculations. `updateUIViewController` is intentionally e
 Compose observes its own state and does not need updates from SwiftUI. The Xcode build
 phase invokes Gradle to create/link the Shared framework. UIKit/Foundation interop
 stays outside commonMain. This is the small native host even a shared-UI KMP app needs.
+
+## Stage-4 dependency selection
+
+On 2026-12-10, the official [KMP ViewModel guide](https://kotlinlang.org/docs/multiplatform/compose-viewmodel.html),
+[Lifecycle guide](https://kotlinlang.org/docs/multiplatform/compose-lifecycle.html) and
+[Koin Compose guide](https://insert-koin.io/docs/reference/koin-compose/compose/) were checked.
+Published [Lifecycle metadata](https://repo.maven.apache.org/maven2/org/jetbrains/androidx/lifecycle/lifecycle-viewmodel-compose/maven-metadata.xml)
+and [Koin metadata](https://repo.maven.apache.org/maven2/io/insert-koin/koin-core/maven-metadata.xml)
+confirm stable Lifecycle 2.11.0 and Koin 4.2.2; the 4.3 beta is excluded.
+Use the common `org.jetbrains.androidx.lifecycle` and `io.insert-koin` artifacts.
+The JVM target is for tests, where Main is supplied by coroutines-test; it is not a desktop
+UI application and does not need Swing. Kotlin/Compose/Gradle versions remain unchanged.
+
+## Application lifetime, root ViewModel and navigation (stage 4)
+
+```mermaid
+flowchart TD
+  Android[Android Application] --> Graph[Isolated Koin application graph]
+  IOS[iOS process object] --> Graph
+  Graph --> Loader[Async session loader]
+  Loader --> Session[Loaded diary scope: one repository and use cases]
+  Graph --> VM[AppViewModel per native ViewModelStore]
+  VM --> Load[Loading / error / retry]
+  VM --> Nav[Typed tabs and add-food visits]
+  VM --> Date[DateSource and foreground date checks]
+```
+
+ApplicationGraph creates an isolated Koin container, not GlobalContext. Android owns it
+in DiaryApplication; the iOS Kotlin process object owns it independently of any controller.
+Neither Activity nor Compose/controller disposal closes this graph. Tests/explicit owners
+can close it. Module definitions are created fresh for each graph so independent graphs
+cannot accidentally share a scoped instance by scope ID.
+
+DiarySessionLoader serializes initialization and caches only a successful loaded scope.
+Reading, decoding and validation happen asynchronously through LocalDiaryRepositoryLoader;
+constructing the graph/loaders or resolving use-case definitions performs no file I/O.
+Failed/cancelled loading can be retried by a new/current root owner. The loaded scope owns
+one DiaryRepository and its use cases; it remains valid while controllers/Activities are
+recreated. No placeholder empty repository is exposed before successful loading. Domain
+and data classes do not query Koin; container access stays in DI and current UI boundaries.
+The screen Scope parameters/injection are temporary until R17–R25 introduce feature Routes.
+
+AppViewModel is a Koin ViewModel factory, retained by the native ViewModelStore: the Android
+Activity owner survives configuration changes; a new iOS controller gets its own root owner
+but reuses the process graph/repository. Clearing the owner cancels loading/date jobs.
+Root AppRoute renders loading/failure/ready and calls retry; it never opens storage itself.
+It uses collectAsStateWithLifecycle. LifecycleStartEffect starts/stops the 30-second
+DateRefreshPolicy timer and refreshes immediately on return to the foreground. SystemDateSource
+reads both clock and current system time zone on every check. Today follows midnight; an
+explicit past selection stays selected, and a now-future selection is clamped backward.
+
+AppTab and FoodInputMode replace numeric navigation/mode conventions. AppViewModel keeps
+selected diary date, tab and optional AddFoodSession in SavedStateHandle as primitive names,
+ISO dates and IDs. Invalid/unknown restored values fall back safely. Hosts with saved-state
+restoration can restore this navigation; a force-stop/cold launch is not a guaranteed saved
+UI session, and iOS process relaunch starts a new native UI owner. Persistent diary JSON is
+independent and remains intact.
+
+Each add-food visit gets a fresh ID. Compose key(id) separates its form state from old closed
+visits. Opening from Home selects today; opening from Diary uses its selected date. An open
+visit retains its original date through normal midnight rollover, so success returns to the
+actual entry day. If a backwards clock/time-zone change makes that date future, it is clamped
+to the new today. Back closes adding first, then returns another tab to Home, then lets the
+native host handle Back. Duplicate open events reuse the currently open visit.
+
+The current creation draft and input mode use explicit Compose savers for exact text during
+host recreation; closing/reopening starts a fresh draft. Edit/delete modals and validation
+messages remain ephemeral. R21–R25 will move business form state and SaveAction into feature
+ViewModels. Their addition owner must keep the same per-visit lifetime and clear on close;
+Home/Diary/Profile owners should survive tab switches. Stage 4 does not claim that feature
+screens are stateless or that every in-flight form operation is restored after process death.

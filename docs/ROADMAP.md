@@ -6,13 +6,15 @@ Detailed tasks, dependencies, acceptance criteria, and execution evidence are tr
 [the refactoring plan](refactoring/PLAN.md). Read it and AGENTS.md before continuing.
 Stage 1 was merged by the owner through Pull Request #1 into develop (269d0ef).
 Stage 2 (R05–R08) was merged by the owner through Pull Request #2 into develop (6d5436b).
-Stage 3 (R09–R12) is complete on refactoring/stage-3:
-[Pull Request #3](https://github.com/borodatynoname/kbzhu-diary/pull/3) targets develop and awaits owner review; it has not been merged.
-64 JVM tests passed, Android debug/Lint passed, and Xcode build plus one iOS UI test passed.
-Isolated Android runtime checks passed for v1 precision/history and load error/retry.
-The iOS helper now handles keyboard transitions and avoids dismissing the portion modal.
-Detailed evidence and previous failed test attempts are in the linked plan.
-Main/develop remain unchanged by stage-3 work. Stage 4 (R13–R16) is next after accepting this stage.
+Stage 3 (R09–R12) was merged by the owner through Pull Request #3 into develop (a3452f4).
+Stage 4 (R13–R16) is complete on refactoring/stage-4:
+[Pull Request #4](https://github.com/borodatynoname/kbzhu-diary/pull/4) targets develop and awaits owner review; it has not been merged.
+80 JVM tests, Android debug/Lint, Kotlin iOS compilation and Xcode build plus one iOS UI test passed.
+Isolated Android checks covered storage compatibility/retry, Activity/session recreation,
+Back/date navigation, exact draft rotation and background process restoration of both
+navigation and an open draft. QA data/settings were restored and task devices stopped.
+Detailed evidence/limits are in the linked plan. Feature ViewModels and stateless contents
+remain R17–R25. Main/develop remain unchanged by stage-4 work.
 
 
 ## Russian GitHub project presentation (2026-12-09)

@@ -1,0 +1,41 @@
+package dev.kbzhu.di
+
+import dev.kbzhu.data.local.LocalStorage
+import dev.kbzhu.data.repository.LocalDiaryRepositoryLoader
+import dev.kbzhu.domain.repository.DiaryRepository
+import dev.kbzhu.domain.repository.DiaryRepositoryLoader
+import dev.kbzhu.domain.time.DateSource
+import dev.kbzhu.domain.usecase.*
+import kotlinx.coroutines.CoroutineDispatcher
+import org.koin.dsl.module
+import org.koin.core.module.dsl.viewModel
+import dev.kbzhu.presentation.app.AppViewModel
+
+internal const val DIARY_SCOPE_ID = "loaded-diary"
+internal class LoadedDiaryScope
+
+internal fun applicationModule(storage: LocalStorage, dateSource: DateSource, worker: CoroutineDispatcher) = module {
+    single<LocalStorage> { storage }
+    single<DateSource> { dateSource }
+    single { LocalDiaryRepositoryLoader(get(), worker) }
+    single<DiaryRepositoryLoader> { DiarySessionLoader(get<LocalDiaryRepositoryLoader>(), getKoin()) }
+    single { LoadDiaryUseCase(get()) }
+    viewModel { AppViewModel(get(), get(), get()) }
+}
+
+internal fun diaryModule() = module {
+    scope<LoadedDiaryScope> {
+        scoped<DiaryRepository> { requireNotNull(getSource<DiaryRepository>()) }
+        scoped { ObserveDiaryUseCase(get()) }
+        scoped { ObserveFoodsUseCase(get()) }
+        scoped { ObserveDiaryDayUseCase(get()) }
+        scoped { SaveFoodUseCase(get()) }
+        scoped { DeleteFoodUseCase(get()) }
+        scoped { AddDiaryEntryUseCase(get()) }
+        scoped { UpdateDiaryPortionUseCase(get()) }
+        scoped { DeleteDiaryEntryUseCase(get()) }
+        scoped { CalculateDailyNutritionUseCase() }
+        scoped { CalculatePortionNutritionUseCase() }
+        scoped { SaveNutritionGoalsUseCase(get()) }
+    }
+}
