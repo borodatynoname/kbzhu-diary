@@ -1,14 +1,11 @@
 package dev.kbzhu.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import dev.kbzhu.ui.theme.AppShapes
+import dev.kbzhu.ui.theme.AppTypography
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 internal val ProteinColor = Color(0xFF9953B0)
 internal val FatColor = Color(0xFF197B9F)
@@ -37,16 +34,10 @@ internal fun DiaryTheme(content: @Composable () -> Unit) {
         outlineVariant = Color(0xFFE6EBF0), secondaryContainer = Color(0xFFE2F6EE),
         onSecondaryContainer = Color(0xFF006C50),
     )
-    val base = Typography()
     MaterialTheme(
         colorScheme = colors,
-        typography = base.copy(
-            headlineLarge = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold),
-            headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
-            titleLarge = TextStyle(fontSize = 21.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold),
-            titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold),
-        ),
-        shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp)),
+        typography = AppTypography,
+        shapes = AppShapes,
         content = content,
     )
 }

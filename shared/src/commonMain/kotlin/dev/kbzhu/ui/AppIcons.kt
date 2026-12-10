@@ -15,13 +15,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import dev.kbzhu.ui.theme.AppIconTokens
 
 internal enum class AppIcon { Home, Journal, Profile, Plus, Back, Next, Calendar, Food, More, Search, Check }
 
 @Composable
 internal fun LineIcon(icon: AppIcon, description: String? = null, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
-    Canvas(modifier.size(24.dp).semantics { if (description != null) contentDescription = description }) {
+    Canvas(modifier.size(AppIconTokens.DefaultSize).semantics { if (description != null) contentDescription = description }) {
         scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
             val stroke = Stroke(1.7f, cap = StrokeCap.Round)
             fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(tint, Offset(x1,y1), Offset(x2,y2), 1.7f, StrokeCap.Round)

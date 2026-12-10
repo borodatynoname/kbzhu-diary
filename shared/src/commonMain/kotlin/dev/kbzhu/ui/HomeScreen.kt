@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import dev.kbzhu.ui.theme.FoodEmblemTokens
+import dev.kbzhu.ui.theme.NutritionPreviewTokens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kbzhu.presentation.home.HomeUiState
@@ -118,7 +120,7 @@ internal fun remainingCalories(current: Double, goal: Double): String =
 @Composable
 internal fun FoodEmblem() {
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { LineIcon(AppIcon.Food, tint = MaterialTheme.colorScheme.primary) }
+        Box(Modifier.size(FoodEmblemTokens.Size), contentAlignment = Alignment.Center) { LineIcon(AppIcon.Food, tint = MaterialTheme.colorScheme.primary) }
     }
 }
 
@@ -130,7 +132,7 @@ internal fun EstimateNote() {
 @Composable
 internal fun NutritionPreview(nutrition: Nutrition, title: String? = null) {
     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(NutritionPreviewTokens.ContentPadding), verticalArrangement = Arrangement.spacedBy(NutritionPreviewTokens.ContentSpacing)) {
             Text(title ?: stringResource(Res.string.your_portion), style = MaterialTheme.typography.labelLarge)
             Text(stringResource(Res.string.calories_amount, formatCalories(nutrition.calories)), style = MaterialTheme.typography.headlineMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

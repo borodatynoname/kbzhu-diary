@@ -27,3 +27,19 @@ handling, without introducing a navigation framework.
 
 The redesign preserves the repository, calculation policy, storage schema and existing
 records. It does not introduce fiber, meal grouping, scanning, photos, or external food APIs.
+
+
+## Design tokens (refactoring stage 6)
+
+`ui/theme` defines the unchanged Material shapes/typography and role-based component tokens:
+AppCardTokens, InputFieldTokens, SegmentedChoiceTokens, DropdownChoiceTokens,
+ScreenHeadingTokens, AppIconTokens, FoodEmblemTokens and NutritionPreviewTokens.
+Components retain their Modifier parameters so callers can intentionally size or lay them out.
+Token names describe a component role rather than a number such as DIMEN_16. Equal values
+with different responsibilities do not have to share a token. Material defaults remain defaults;
+this is not a custom design-system framework or a new CompositionLocal hierarchy.
+
+Pixel comparisons exclude the system status/gesture bars. Captures after scrolling can have
+different offsets; compare the actual controls and their spacing separately rather than
+claiming the entire scrolled viewport is pixel-identical. Vector path coordinates stay local
+in the icon renderer; they are drawing geometry, not screen spacing or domain constants.
