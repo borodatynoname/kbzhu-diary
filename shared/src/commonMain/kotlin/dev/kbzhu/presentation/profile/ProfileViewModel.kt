@@ -31,8 +31,18 @@ internal class ProfileViewModel(
             val changed = snapshot.profile != baselineProfile || snapshot.manualTarget != baselineManual
             baselineProfile = snapshot.profile; baselineManual = snapshot.manualTarget
             if (changed && !dirty && !mutations.busy) mutableState.value = fromSnapshot(snapshot)
-            else mutableState.update { it.copy(sourceProfile = snapshot.profile, sourceManualTarget = snapshot.manualTarget) }
         } }
+    }
+    fun onEvent(event: ProfileEvent) {
+        when (event) {
+            is ProfileEvent.Text -> text(event.field, event.value)
+            is ProfileEvent.SexChanged -> sex(event.value)
+            is ProfileEvent.ActivityChanged -> activity(event.value)
+            is ProfileEvent.GoalChanged -> goal(event.value)
+            is ProfileEvent.ManualChanged -> manual(event.value)
+            is ProfileEvent.Nutrient -> nutrition(event.field, event.value)
+            ProfileEvent.Save -> save()
+        }
     }
     fun consumeEffect(id: Long) = mutations.consume(id)
     private fun edit(transform: ProfileFormState.() -> ProfileFormState) {
@@ -70,8 +80,7 @@ internal class ProfileViewModel(
             baselineProfile = snapshot.profile; baselineManual = snapshot.manualTarget
             dirty = false
             val savedForm = if (form.manual) form.copy(nutrition = NutritionInputValues.from(snapshot.manualTarget)) else fromSnapshot(snapshot).form
-            mutableState.value = ProfileUiState(savedForm, estimate(savedForm), saved = true, busy = true,
-                sourceProfile = snapshot.profile, sourceManualTarget = snapshot.manualTarget)
+            mutableState.value = ProfileUiState(savedForm, estimate(savedForm), saved = true, busy = true)
             mutations.success()
         }
     }
@@ -86,6 +95,6 @@ internal class ProfileViewModel(
             profile?.heightCm?.let(::formatEditableNumber).orEmpty(), profile?.weightKg?.let(::formatEditableNumber).orEmpty(),
             profile?.activity ?: ActivityLevel.Sedentary, profile?.goal ?: WeightGoal.Maintain,
             snapshot.manualTarget != null, NutritionInputValues.from(snapshot.target, editable = snapshot.manualTarget != null))
-        return ProfileUiState(form, estimate(form), sourceProfile = profile, sourceManualTarget = snapshot.manualTarget)
+        return ProfileUiState(form, estimate(form))
     }
 }

@@ -154,7 +154,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
             } else when (navigation.tab) {
                 AppTab.Home -> HomeRoute(diaryScope, today, { appViewModel.selectTab(AppTab.Profile) }, appViewModel::showDiaryToday, appViewModel::openAddFood)
                 AppTab.Diary -> DiaryRoute(diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, showMessage)
-                AppTab.Profile -> ProfileRoute(diaryScope, busy, save)
+                AppTab.Profile -> ProfileRoute(diaryScope, showMessage)
             }
         }
     }

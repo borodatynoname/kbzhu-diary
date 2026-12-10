@@ -1,6 +1,7 @@
 package dev.kbzhu.presentation.profile
 
 import dev.kbzhu.domain.model.*
+import dev.kbzhu.presentation.input.NutritionField
 import dev.kbzhu.presentation.input.NutritionInputValues
 import org.jetbrains.compose.resources.StringResource
 
@@ -16,6 +17,14 @@ internal data class ProfileUiState(
     val error: StringResource? = null,
     val saved: Boolean = false,
     val busy: Boolean = false,
-    val sourceProfile: UserProfile? = null, // Temporary R23 screen adapter; removed R24.
-    val sourceManualTarget: Nutrition? = null,
 )
+
+internal sealed interface ProfileEvent {
+    data class Text(val field: ProfileTextField, val value: String) : ProfileEvent
+    data class SexChanged(val value: Sex) : ProfileEvent
+    data class ActivityChanged(val value: ActivityLevel) : ProfileEvent
+    data class GoalChanged(val value: WeightGoal) : ProfileEvent
+    data class ManualChanged(val value: Boolean) : ProfileEvent
+    data class Nutrient(val field: NutritionField, val value: String) : ProfileEvent
+    data object Save : ProfileEvent
+}
