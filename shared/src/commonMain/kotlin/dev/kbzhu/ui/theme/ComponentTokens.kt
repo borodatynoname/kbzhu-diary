@@ -40,11 +40,11 @@ internal object AppIconTokens {
     val DefaultSize = 24.dp
 }
 
-internal object FoodEmblemTokens {
+internal object FoodPlaceholderIconTokens {
     val Size = 44.dp
 }
 
-internal object NutritionPreviewTokens {
+internal object NutritionPreviewCardTokens {
     val ContentPadding = 16.dp
     val ContentSpacing = 10.dp
 }

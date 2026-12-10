@@ -12,9 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
-internal enum class EffectAction { Saved, Added, Message }
-internal data class FeatureEffect(val id: Long, val action: EffectAction, val message: StringResource? = null)
-
 /** Runs only in the owning ViewModel scope. No automatic retries or detached jobs. */
 internal class FeatureMutations(
     private val scope: CoroutineScope,
@@ -28,7 +25,7 @@ internal class FeatureMutations(
         private set
 
     fun consume(id: Long) { if (mutableEffect.value?.id == id) mutableEffect.value = null }
-    fun success(action: EffectAction = EffectAction.Saved, message: StringResource? = null) {
+    fun success(action: FeatureEffectAction = FeatureEffectAction.Saved, message: StringResource? = null) {
         mutableEffect.value = FeatureEffect(++nextEffectId, action, message)
     }
 
@@ -38,8 +35,8 @@ internal class FeatureMutations(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try { block() }
             catch (e: CancellationException) { throw e }
-            catch (e: DiaryRepositoryException) { success(EffectAction.Message, e.messageResource()) }
-            catch (_: Exception) { success(EffectAction.Message, Res.string.save_error) }
+            catch (e: DiaryRepositoryException) { success(FeatureEffectAction.ShowMessage, e.messageResource()) }
+            catch (_: Exception) { success(FeatureEffectAction.ShowMessage, Res.string.save_error) }
             finally { busy = false; onBusy(false); operations.finish() }
         }
     }

@@ -1,10 +1,8 @@
-package dev.kbzhu.ui
+package dev.kbzhu.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import dev.kbzhu.ui.theme.AppShapes
-import dev.kbzhu.ui.theme.AppTypography
 import androidx.compose.ui.graphics.Color
 
 internal val ProteinColor = Color(0xFF9953B0)
@@ -43,7 +41,7 @@ internal fun DiaryTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun macroColor(color: Color): Color = if (isSystemInDarkTheme()) when (color) {
+internal fun themedNutrientColor(color: Color): Color = if (isSystemInDarkTheme()) when (color) {
     ProteinColor -> Color(0xFFD1A2E3)
     FatColor -> Color(0xFF7AC9E6)
     CarbsColor -> Color(0xFFF5C361)

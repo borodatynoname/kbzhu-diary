@@ -1,5 +1,7 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.ui.components.*
+
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -15,6 +17,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import dev.kbzhu.ui.theme.DiaryTheme
 import dev.kbzhu.ui.theme.ScreenLayoutTokens
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.di.ApplicationGraph
@@ -104,7 +107,7 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
                 AppTab.entries.forEach { tab ->
                     val item = when (tab) {
                         AppTab.Home -> stringResource(Res.string.home) to AppIcon.Home
-                        AppTab.Diary -> stringResource(Res.string.diary) to AppIcon.Journal
+                        AppTab.Diary -> stringResource(Res.string.diary) to AppIcon.Diary
                         AppTab.Profile -> stringResource(Res.string.profile) to AppIcon.Profile
                     }
                     NavigationBarItem(selected = navigation.tab == tab, onClick = { if (canNavigate()) appViewModel.selectTab(tab) },

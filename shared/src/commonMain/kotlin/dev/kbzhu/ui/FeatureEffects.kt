@@ -3,7 +3,7 @@ package dev.kbzhu.ui
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import dev.kbzhu.presentation.operation.EffectAction
+import dev.kbzhu.presentation.operation.FeatureEffectAction
 import dev.kbzhu.presentation.operation.FeatureEffect
 import org.jetbrains.compose.resources.StringResource
 
@@ -17,8 +17,8 @@ internal fun FeatureEffects(effect: FeatureEffect?, consume: (Long) -> Unit, sho
     LaunchedEffect(effect?.id) {
         val current = effect ?: return@LaunchedEffect
         consume(current.id)
-        if (current.action != EffectAction.Message) { focus.clearFocus(); keyboard?.hide() }
+        if (current.action != FeatureEffectAction.ShowMessage) { focus.clearFocus(); keyboard?.hide() }
         current.message?.let(onMessage)
-        if (current.action == EffectAction.Added) onAdded()
+        if (current.action == FeatureEffectAction.DiaryEntryAdded) onAdded()
     }
 }

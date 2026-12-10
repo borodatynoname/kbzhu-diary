@@ -1,5 +1,7 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.ui.components.*
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,43 +38,43 @@ internal fun ProfileScreen(state: ProfileUiState, onEvent: (ProfileEvent) -> Uni
                     Text(stringResource(Res.string.manual_goals),style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(Res.string.manual_goals_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(manual,{ onEvent(ProfileEvent.ManualChanged(it)) },enabled = !busy)
+                Switch(manual,{ onEvent(ProfileEvent.SetManualGoalsEnabled(it)) },enabled = !busy)
             }
         }
         if (manual) {
             AppCard {
                 Text(stringResource(Res.string.daily_goals),style = MaterialTheme.typography.titleLarge)
-                NutritionInputs(form.nutrition,{ field, value -> onEvent(ProfileEvent.Nutrient(field, value)) },!busy)
+                NutritionInputs(form.nutrition,{ field, value -> onEvent(ProfileEvent.ChangeNutritionTarget(field, value)) },!busy)
                 Text(stringResource(Res.string.goals_limits_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             AppCard {
                 Text(stringResource(Res.string.personal_data),style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(Res.string.formula_sex),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SegmentedOptions(sex,Sex.entries,{ if (it == Sex.Male) stringResource(Res.string.male) else stringResource(Res.string.female) },{ onEvent(ProfileEvent.SexChanged(it)) },!busy)
-                NumberField(age,{ onEvent(ProfileEvent.Text(ProfileTextField.Age, it)) },stringResource(Res.string.age_input),!busy)
+                SegmentedChoice(sex,Sex.entries,{ if (it == Sex.Male) stringResource(Res.string.male) else stringResource(Res.string.female) },{ onEvent(ProfileEvent.ChangeSex(it)) },!busy)
+                DecimalInputField(age,{ onEvent(ProfileEvent.ChangeProfileText(ProfileTextField.Age, it)) },stringResource(Res.string.age_input),!busy)
                 Row(horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing)) {
-                    NumberField(height,{ onEvent(ProfileEvent.Text(ProfileTextField.Height, it)) },stringResource(Res.string.height_input),!busy,Modifier.weight(1f))
-                    NumberField(weight,{ onEvent(ProfileEvent.Text(ProfileTextField.Weight, it)) },stringResource(Res.string.weight_input),!busy,Modifier.weight(1f))
+                    DecimalInputField(height,{ onEvent(ProfileEvent.ChangeProfileText(ProfileTextField.Height, it)) },stringResource(Res.string.height_input),!busy,Modifier.weight(1f))
+                    DecimalInputField(weight,{ onEvent(ProfileEvent.ChangeProfileText(ProfileTextField.Weight, it)) },stringResource(Res.string.weight_input),!busy,Modifier.weight(1f))
                 }
                 Text(stringResource(Res.string.profile_limits_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             AppCard {
                 Text(stringResource(Res.string.activity_and_goal),style = MaterialTheme.typography.titleLarge)
-                Choice(stringResource(Res.string.activity_level),activity,ActivityLevel.entries,{ activityName(it) },{ onEvent(ProfileEvent.ActivityChanged(it)) },!busy)
+                DropdownChoiceField(stringResource(Res.string.activity_level),activity,ActivityLevel.entries,{ activityName(it) },{ onEvent(ProfileEvent.ChangeActivity(it)) },!busy)
                 Text(stringResource(Res.string.weight_goal),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SegmentedOptions(goal,WeightGoal.entries,{ when (it) {
+                SegmentedChoice(goal,WeightGoal.entries,{ when (it) {
                     WeightGoal.Lose -> stringResource(Res.string.goal_lose)
                     WeightGoal.Maintain -> stringResource(Res.string.goal_maintain)
                     WeightGoal.Gain -> stringResource(Res.string.goal_gain)
-                } },{ onEvent(ProfileEvent.GoalChanged(it)) },!busy)
+                } },{ onEvent(ProfileEvent.ChangeWeightGoal(it)) },!busy)
             }
-            state.estimate?.let { NutritionPreview(it,stringResource(Res.string.estimated_target)) }
+            state.estimate?.let { NutritionPreviewCard(it,stringResource(Res.string.estimated_target)) }
         }
-        ErrorText(state.error)
+        ValidationErrorText(state.error)
         if (state.saved) Text(stringResource(Res.string.goals_saved),color = MaterialTheme.colorScheme.primary)
-        Button(onClick = { onEvent(ProfileEvent.Save) },enabled = !busy,modifier = Modifier.fillMaxWidth().heightIn(min = ScreenLayoutTokens.MinimumPrimaryButtonHeight)) { Text(stringResource(Res.string.save_goals)) }
-        EstimateNote()
+        Button(onClick = { onEvent(ProfileEvent.SaveGoals) },enabled = !busy,modifier = Modifier.fillMaxWidth().heightIn(min = ScreenLayoutTokens.MinimumPrimaryButtonHeight)) { Text(stringResource(Res.string.save_goals)) }
+        NutritionEstimateNote()
         AppCard {
             Text(stringResource(Res.string.local_only),style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.local_storage_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)

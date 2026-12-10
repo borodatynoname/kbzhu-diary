@@ -1,5 +1,7 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.ui.components.*
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,9 +52,9 @@ internal fun DiaryScreen(state: DiaryUiState, onEvent: (DiaryEvent) -> Unit, ope
                         modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, gapSize = ProgressIndicatorTokens.Gap, drawStopIndicator = {})
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(Res.string.protein_amount, formatGrams(total.protein)), style = MaterialTheme.typography.labelLarge, color = macroColor(ProteinColor))
-                    Text(stringResource(Res.string.fat_amount, formatGrams(total.fat)), style = MaterialTheme.typography.labelLarge, color = macroColor(FatColor))
-                    Text(stringResource(Res.string.carbs_amount, formatGrams(total.carbs)), style = MaterialTheme.typography.labelLarge, color = macroColor(CarbsColor))
+                    Text(stringResource(Res.string.protein_amount, formatGrams(total.protein)), style = MaterialTheme.typography.labelLarge, color = themedNutrientColor(ProteinColor))
+                    Text(stringResource(Res.string.fat_amount, formatGrams(total.fat)), style = MaterialTheme.typography.labelLarge, color = themedNutrientColor(FatColor))
+                    Text(stringResource(Res.string.carbs_amount, formatGrams(total.carbs)), style = MaterialTheme.typography.labelLarge, color = themedNutrientColor(CarbsColor))
                 }
             }
         }
@@ -72,7 +74,7 @@ internal fun DiaryScreen(state: DiaryUiState, onEvent: (DiaryEvent) -> Unit, ope
         items(entries, key = { it.id }) { entry ->
             AppCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing), verticalAlignment = Alignment.CenterVertically) {
-                    FoodEmblem()
+                    FoodPlaceholderIcon()
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.SupportingTextSpacing)) {
                         Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
                         Text(stringResource(Res.string.grams_amount, formatGrams(entry.grams)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -84,19 +86,19 @@ internal fun DiaryScreen(state: DiaryUiState, onEvent: (DiaryEvent) -> Unit, ope
                 }
                 Text(stringResource(Res.string.macro_summary, formatGrams(entry.nutrition.protein), formatGrams(entry.nutrition.fat), formatGrams(entry.nutrition.carbs)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row {
-                    TextButton(onClick = { onEvent(DiaryEvent.Edit(entry.id)) }, enabled = !busy) { Text(stringResource(Res.string.edit_portion)) }
-                    TextButton(onClick = { onEvent(DiaryEvent.Delete(entry.id)) }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
+                    TextButton(onClick = { onEvent(DiaryEvent.EditPortion(entry.id)) }, enabled = !busy) { Text(stringResource(Res.string.edit_portion)) }
+                    TextButton(onClick = { onEvent(DiaryEvent.RequestEntryDeletion(entry.id)) }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
                 }
             }
         }
     }
     if (datePicker) CalendarDialog(date, today, { datePicker = false }, { selectDate(it); datePicker = false })
     state.editing?.let { editor ->
-        PortionDialog(editor, busy, { onEvent(DiaryEvent.DismissEdit) }, { onEvent(DiaryEvent.GramsChanged(it)) }, { onEvent(DiaryEvent.SavePortion) })
+        PortionDialog(editor, busy, { onEvent(DiaryEvent.DismissPortionEditor) }, { onEvent(DiaryEvent.ChangePortionGrams(it)) }, { onEvent(DiaryEvent.SavePortion) })
     }
     state.deleting?.let { entry ->
-        ConfirmDelete(stringResource(Res.string.delete_entry_title), stringResource(Res.string.delete_entry_message, entry.foodName, formatGrams(entry.grams)), busy,
-            { onEvent(DiaryEvent.DismissDelete) }, { onEvent(DiaryEvent.ConfirmDelete) })
+        DeleteConfirmationDialog(stringResource(Res.string.delete_entry_title), stringResource(Res.string.delete_entry_message, entry.foodName, formatGrams(entry.grams)), busy,
+            { onEvent(DiaryEvent.DismissEntryDeletion) }, { onEvent(DiaryEvent.ConfirmEntryDeletion) })
     }
 }
 
@@ -166,9 +168,9 @@ private fun PortionDialog(editor: PortionEditorState, busy: Boolean, dismiss: ()
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(DiaryDialogTokens.ContentSpacing)) {
                 Text(editor.entry.foodName, style = MaterialTheme.typography.titleMedium)
-                NumberField(editor.grams,changeGrams,stringResource(Res.string.portion_grams),!busy)
-                editor.preview?.let { NutritionPreview(it) }
-                ErrorText(editor.error)
+                DecimalInputField(editor.grams,changeGrams,stringResource(Res.string.portion_grams),!busy)
+                editor.preview?.let { NutritionPreviewCard(it) }
+                ValidationErrorText(editor.error)
             }
         },
         confirmButton = { TextButton(onClick = confirm,enabled = !busy) { Text(stringResource(Res.string.save)) } },

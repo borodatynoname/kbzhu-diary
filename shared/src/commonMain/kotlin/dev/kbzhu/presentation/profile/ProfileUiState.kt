@@ -20,11 +20,11 @@ internal data class ProfileUiState(
 )
 
 internal sealed interface ProfileEvent {
-    data class Text(val field: ProfileTextField, val value: String) : ProfileEvent
-    data class SexChanged(val value: Sex) : ProfileEvent
-    data class ActivityChanged(val value: ActivityLevel) : ProfileEvent
-    data class GoalChanged(val value: WeightGoal) : ProfileEvent
-    data class ManualChanged(val value: Boolean) : ProfileEvent
-    data class Nutrient(val field: NutritionField, val value: String) : ProfileEvent
-    data object Save : ProfileEvent
+    data class ChangeProfileText(val field: ProfileTextField, val value: String) : ProfileEvent
+    data class ChangeSex(val value: Sex) : ProfileEvent
+    data class ChangeActivity(val value: ActivityLevel) : ProfileEvent
+    data class ChangeWeightGoal(val value: WeightGoal) : ProfileEvent
+    data class SetManualGoalsEnabled(val value: Boolean) : ProfileEvent
+    data class ChangeNutritionTarget(val field: NutritionField, val value: String) : ProfileEvent
+    data object SaveGoals : ProfileEvent
 }

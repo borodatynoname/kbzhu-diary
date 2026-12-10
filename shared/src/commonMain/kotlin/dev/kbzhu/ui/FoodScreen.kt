@@ -1,5 +1,7 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.ui.components.*
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,58 +38,58 @@ internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close:
                 ScreenHeading(stringResource(Res.string.add_food), dateLabel(date))
             }
         }
-        item { SegmentedOptions(mode,FoodInputMode.entries,{ if (it == FoodInputMode.Library) stringResource(Res.string.my_foods) else stringResource(Res.string.new_food) },{ onEvent(FoodEvent.Mode(it)) },!busy) }
+        item { SegmentedChoice(mode,FoodInputMode.entries,{ if (it == FoodInputMode.Library) stringResource(Res.string.my_foods) else stringResource(Res.string.new_food) },{ onEvent(FoodEvent.ChangeInputMode(it)) },!busy) }
         if (mode == FoodInputMode.Create) {
             item {
                 AppCard {
                     Text(stringResource(Res.string.new_food),style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(Res.string.food_create_hint),color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FoodInputs(draft,{ onEvent(FoodEvent.Name(it)) },{ field, value -> onEvent(FoodEvent.Nutrient(field, value)) },!busy)
-                    ErrorText(draft.error)
-                    Button(onClick = { onEvent(FoodEvent.SaveNew) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.save_food)) }
+                    FoodInputs(draft,{ onEvent(FoodEvent.ChangeNewFoodName(it)) },{ field, value -> onEvent(FoodEvent.ChangeNewFoodNutrient(field, value)) },!busy)
+                    ValidationErrorText(draft.error)
+                    Button(onClick = { onEvent(FoodEvent.SaveNewFood) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { Text(stringResource(Res.string.save_food)) }
                 }
             }
         } else if (selected != null) {
             item {
                 AppCard {
                     Row(verticalAlignment = Alignment.CenterVertically,horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing)) {
-                        FoodEmblem()
+                        FoodPlaceholderIcon()
                         Column(Modifier.weight(1f)) {
                             Text(selected.name,style = MaterialTheme.typography.titleLarge)
                             Text(stringResource(Res.string.food_calories_per_100g, formatCalories(selected.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    TextButton(onClick = { onEvent(FoodEvent.Select(null)) },enabled = !busy) { Text(stringResource(Res.string.choose_other_food)) }
-                    NumberField(state.grams,{ onEvent(FoodEvent.Grams(it)) },stringResource(Res.string.portion_grams),!busy)
-                    state.preview?.let { NutritionPreview(it) }
-                    ErrorText(state.portionError)
-                    Button(onClick = { onEvent(FoodEvent.AddEntry) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(ScreenLayoutTokens.ActionIconSpacing)); Text(stringResource(Res.string.add_to_diary)) }
+                    TextButton(onClick = { onEvent(FoodEvent.SelectFood(null)) },enabled = !busy) { Text(stringResource(Res.string.choose_other_food)) }
+                    DecimalInputField(state.grams,{ onEvent(FoodEvent.ChangePortionGrams(it)) },stringResource(Res.string.portion_grams),!busy)
+                    state.preview?.let { NutritionPreviewCard(it) }
+                    ValidationErrorText(state.portionError)
+                    Button(onClick = { onEvent(FoodEvent.AddDiaryEntry) },enabled = !busy,modifier = Modifier.fillMaxWidth()) { LineIcon(AppIcon.Plus); Spacer(Modifier.width(ScreenLayoutTokens.ActionIconSpacing)); Text(stringResource(Res.string.add_to_diary)) }
                 }
             }
         } else {
-            item { FilledField(state.search,{ onEvent(FoodEvent.Search(it)) },stringResource(Res.string.search_food),!busy) }
+            item { AppTextField(state.search,{ onEvent(FoodEvent.ChangeSearchQuery(it)) },stringResource(Res.string.search_food),!busy) }
             if (foods.isEmpty()) item {
                 AppCard {
                     Text(if (!state.hasFoods) stringResource(Res.string.foods_empty) else stringResource(Res.string.search_empty),style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(Res.string.foods_reuse_hint),color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { onEvent(FoodEvent.Mode(FoodInputMode.Create)) },enabled = !busy) { Text(stringResource(Res.string.create_food)) }
+                    TextButton(onClick = { onEvent(FoodEvent.ChangeInputMode(FoodInputMode.Create)) },enabled = !busy) { Text(stringResource(Res.string.create_food)) }
                 }
             }
             items(foods,key = { it.id }) { food ->
                 AppCard {
                     Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing),verticalAlignment = Alignment.CenterVertically) {
-                        FoodEmblem()
+                        FoodPlaceholderIcon()
                         Column(Modifier.weight(1f),verticalArrangement = Arrangement.spacedBy(FoodLayoutTokens.DescriptionSpacing)) {
                             Text(food.name,style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(Res.string.calories_per_100g, formatCalories(food.per100g.calories)),color = MaterialTheme.colorScheme.onSurfaceVariant,style = MaterialTheme.typography.bodySmall)
                         }
-                        IconButton(onClick = { onEvent(FoodEvent.Select(food.id)) },enabled = !busy) { LineIcon(AppIcon.Plus,stringResource(Res.string.choose_food, food.name)) }
+                        IconButton(onClick = { onEvent(FoodEvent.SelectFood(food.id)) },enabled = !busy) { LineIcon(AppIcon.Plus,stringResource(Res.string.choose_food, food.name)) }
                     }
                     Text(stringResource(Res.string.macro_summary, formatGrams(food.per100g.protein), formatGrams(food.per100g.fat), formatGrams(food.per100g.carbs)),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row {
-                        TextButton(onClick = { onEvent(FoodEvent.Select(food.id)) },enabled = !busy) { Text(stringResource(Res.string.choose)) }
-                        TextButton(onClick = { onEvent(FoodEvent.Edit(food.id)) },enabled = !busy) { Text(stringResource(Res.string.edit)) }
-                        TextButton(onClick = { onEvent(FoodEvent.Delete(food.id)) },enabled = !busy,colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
+                        TextButton(onClick = { onEvent(FoodEvent.SelectFood(food.id)) },enabled = !busy) { Text(stringResource(Res.string.choose)) }
+                        TextButton(onClick = { onEvent(FoodEvent.EditFood(food.id)) },enabled = !busy) { Text(stringResource(Res.string.edit)) }
+                        TextButton(onClick = { onEvent(FoodEvent.RequestFoodDeletion(food.id)) },enabled = !busy,colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
                     }
                 }
             }
@@ -95,23 +97,23 @@ internal fun FoodScreen(state: FoodUiState, onEvent: (FoodEvent) -> Unit, close:
         item { Spacer(Modifier.height(ScreenLayoutTokens.ContentPadding)) }
     }
     state.editing?.let { editor ->
-        AlertDialog(onDismissRequest = { if (!busy) onEvent(FoodEvent.DismissEdit) },title = { Text(stringResource(Res.string.edit_food)) },
+        AlertDialog(onDismissRequest = { if (!busy) onEvent(FoodEvent.DismissFoodEditor) },title = { Text(stringResource(Res.string.edit_food)) },
             text = { Column(Modifier.heightIn(max = FoodLayoutTokens.EditorMaximumHeight).verticalScroll(rememberScrollState()),verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing)) {
-                FoodInputs(editor.form,{ onEvent(FoodEvent.EditName(it)) },{ field, value -> onEvent(FoodEvent.EditNutrient(field, value)) },!busy)
-                ErrorText(editor.form.error)
+                FoodInputs(editor.form,{ onEvent(FoodEvent.ChangeEditedFoodName(it)) },{ field, value -> onEvent(FoodEvent.ChangeEditedFoodNutrient(field, value)) },!busy)
+                ValidationErrorText(editor.form.error)
             } },
-            confirmButton = { TextButton(onClick = { onEvent(FoodEvent.SaveEdit) },enabled = !busy) { Text(stringResource(Res.string.save)) } },
-            dismissButton = { TextButton(onClick = { onEvent(FoodEvent.DismissEdit) },enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
+            confirmButton = { TextButton(onClick = { onEvent(FoodEvent.SaveEditedFood) },enabled = !busy) { Text(stringResource(Res.string.save)) } },
+            dismissButton = { TextButton(onClick = { onEvent(FoodEvent.DismissFoodEditor) },enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
     }
     state.deleting?.let { food ->
-        ConfirmDelete(stringResource(Res.string.delete_food_title),stringResource(Res.string.delete_food_message, food.name),busy,
-            { onEvent(FoodEvent.DismissDelete) },{ onEvent(FoodEvent.ConfirmDelete) })
+        DeleteConfirmationDialog(stringResource(Res.string.delete_food_title),stringResource(Res.string.delete_food_message, food.name),busy,
+            { onEvent(FoodEvent.DismissFoodDeletion) },{ onEvent(FoodEvent.ConfirmFoodDeletion) })
     }
 }
 
 @Composable
 private fun FoodInputs(form: FoodFormState, changeName: (String) -> Unit, changeNutrition: (NutritionField, String) -> Unit, enabled: Boolean) {
-    FilledField(form.name,changeName,stringResource(Res.string.food_name),enabled)
+    AppTextField(form.name,changeName,stringResource(Res.string.food_name),enabled)
     Text(stringResource(Res.string.nutrition_per_100g),style = MaterialTheme.typography.labelLarge,color = MaterialTheme.colorScheme.onSurfaceVariant)
     NutritionInputs(form.nutrition,changeNutrition,enabled)
     Text(stringResource(Res.string.food_limits_hint),style = MaterialTheme.typography.bodySmall,color = MaterialTheme.colorScheme.onSurfaceVariant)

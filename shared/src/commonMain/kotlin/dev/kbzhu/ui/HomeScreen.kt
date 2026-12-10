@@ -1,5 +1,7 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.ui.components.*
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -17,11 +19,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import dev.kbzhu.presentation.home.HomeUiState
 import dev.kbzhu.presentation.home.NutritionProgress
-import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.presentation.formatting.formatCalories
 import dev.kbzhu.presentation.formatting.formatGrams
 import dev.kbzhu.resources.*
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -56,7 +56,7 @@ internal fun HomeScreen(state: HomeUiState, openProfile: () -> Unit, openDiary: 
                 state.recentEntries.forEachIndexed { index, entry ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.RowSpacing), verticalAlignment = Alignment.CenterVertically) {
-                        FoodEmblem()
+                        FoodPlaceholderIcon()
                         Column(Modifier.weight(1f)) {
                             Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(Res.string.grams_amount, formatGrams(entry.grams)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -66,7 +66,7 @@ internal fun HomeScreen(state: HomeUiState, openProfile: () -> Unit, openDiary: 
                 }
             }
         }
-        item { EstimateNote() }
+        item { NutritionEstimateNote() }
     }
 }
 
@@ -78,7 +78,7 @@ private fun CalorieCard(calories: Double, goal: Double?, progress: NutritionProg
                 Text(stringResource(Res.string.calories), style = MaterialTheme.typography.titleMedium)
                 Text(formatCalories(calories), style = LocalTextStyle.current.merge(HomeTextStyles.Calories))
                 Text(stringResource(Res.string.kcal_per_day), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (goal != null) Text(remainingCalories(calories, goal), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (goal != null) Text(remainingCaloriesLabel(calories, goal), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FilledTonalButton(onClick = openProfile, contentPadding = HomeLayoutTokens.GoalButtonPadding) {
                     Text(if (goal == null) stringResource(Res.string.set_goal) else stringResource(Res.string.goal_calories, formatCalories(goal)), style = MaterialTheme.typography.labelMedium)
                 }
@@ -104,45 +104,18 @@ private fun MacroTile(label: String, current: Double, goal: Double?, color: Colo
         border = androidx.compose.foundation.BorderStroke(AppCardTokens.BorderWidth, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(HomeLayoutTokens.MacroContentPadding), verticalArrangement = Arrangement.spacedBy(HomeLayoutTokens.MacroSpacing)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
-            Text(formatGrams(current), style = LocalTextStyle.current.merge(HomeTextStyles.MacroValue), color = macroColor(color))
+            Text(formatGrams(current), style = LocalTextStyle.current.merge(HomeTextStyles.MacroValue), color = themedNutrientColor(color))
             Text(if (goal == null) stringResource(Res.string.grams_per_day) else stringResource(Res.string.target_grams, formatGrams(goal)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LinearProgressIndicator(progress = { fraction },
-                modifier = Modifier.fillMaxWidth().height(HomeLayoutTokens.MacroBarHeight), color = if (color == CarbsColor) CarbsBarColor else macroColor(color),
-                trackColor = macroColor(color).copy(alpha = ProgressIndicatorTokens.TrackAlpha), gapSize = ProgressIndicatorTokens.Gap, drawStopIndicator = {})
+                modifier = Modifier.fillMaxWidth().height(HomeLayoutTokens.MacroBarHeight), color = if (color == CarbsColor) CarbsBarColor else themedNutrientColor(color),
+                trackColor = themedNutrientColor(color).copy(alpha = ProgressIndicatorTokens.TrackAlpha), gapSize = ProgressIndicatorTokens.Gap, drawStopIndicator = {})
         }
     }
 }
 
 @Composable
-internal fun remainingCalories(current: Double, goal: Double): String =
+private fun remainingCaloriesLabel(current: Double, goal: Double): String =
     if (current <= goal) stringResource(Res.string.remaining_calories, formatCalories(goal - current)) else stringResource(Res.string.excess_calories, formatCalories(current - goal))
-
-@Composable
-internal fun FoodEmblem() {
-    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
-        Box(Modifier.size(FoodEmblemTokens.Size), contentAlignment = Alignment.Center) { LineIcon(AppIcon.Food, tint = MaterialTheme.colorScheme.primary) }
-    }
-}
-
-@Composable
-internal fun EstimateNote() {
-    Text(stringResource(Res.string.estimate_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-internal fun NutritionPreview(nutrition: Nutrition, title: String? = null) {
-    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.medium) {
-        Column(Modifier.fillMaxWidth().padding(NutritionPreviewTokens.ContentPadding), verticalArrangement = Arrangement.spacedBy(NutritionPreviewTokens.ContentSpacing)) {
-            Text(title ?: stringResource(Res.string.your_portion), style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(Res.string.calories_amount, formatCalories(nutrition.calories)), style = MaterialTheme.typography.headlineMedium)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(Res.string.protein_amount, formatGrams(nutrition.protein)), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(Res.string.fat_amount, formatGrams(nutrition.fat)), style = MaterialTheme.typography.labelLarge)
-                Text(stringResource(Res.string.carbs_amount, formatGrams(nutrition.carbs)), style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
-}
 
 private object HomeLayoutTokens {
     val SectionSpacing = 18.dp

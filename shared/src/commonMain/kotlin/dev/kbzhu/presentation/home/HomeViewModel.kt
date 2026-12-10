@@ -2,7 +2,6 @@ package dev.kbzhu.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.domain.time.DateSource
 import dev.kbzhu.domain.usecase.ObserveDiaryDayUseCase
 import kotlinx.coroutines.flow.*
