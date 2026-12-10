@@ -20,7 +20,7 @@ internal fun applicationModule(storage: LocalStorage, dateSource: DateSource, wo
     single { LocalDiaryRepositoryLoader(get(), worker) }
     single<DiaryRepositoryLoader> { DiarySessionLoader(get<LocalDiaryRepositoryLoader>(), getKoin()) }
     single { LoadDiaryUseCase(get()) }
-    viewModel { AppViewModel(get(), get()) }
+    viewModel { AppViewModel(get(), get(), get()) }
 }
 
 internal fun diaryModule() = module {

@@ -1,6 +1,8 @@
 package dev.kbzhu
 
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.SavedStateHandle
+import org.koin.core.parameter.parametersOf
 import dev.kbzhu.data.local.LocalStorage
 import dev.kbzhu.data.time.SystemDateSource
 import dev.kbzhu.di.ApplicationGraph
@@ -76,13 +78,13 @@ class AppViewModelTest {
             date = LocalDate(2026, 12, 11)
             advanceTimeBy(DateRefreshPolicy.CHECK_INTERVAL); runCurrent()
             assertEquals(date, vm.state.value.today)
-            assertEquals(date, vm.state.value.selectedDate)
+            assertEquals(date, vm.state.value.navigation.selectedDate)
             vm.selectDate(LocalDate(2026, 12, 5))
             date = LocalDate(2026, 12, 12)
             advanceTimeBy(DateRefreshPolicy.CHECK_INTERVAL); runCurrent()
-            assertEquals(LocalDate(2026, 12, 5), vm.state.value.selectedDate)
+            assertEquals(LocalDate(2026, 12, 5), vm.state.value.navigation.selectedDate)
             vm.selectToday()
-            assertEquals(date, vm.state.value.selectedDate)
+            assertEquals(date, vm.state.value.navigation.selectedDate)
         } finally { store.clear(); runCurrent(); Dispatchers.resetMain() }
     }
 
@@ -97,9 +99,9 @@ class AppViewModelTest {
             zone = TimeZone.of("America/Los_Angeles")
             vm.onStart(); runCurrent()
             assertEquals(LocalDate(2026, 12, 9), vm.state.value.today)
-            assertEquals(LocalDate(2026, 12, 9), vm.state.value.selectedDate)
+            assertEquals(LocalDate(2026, 12, 9), vm.state.value.navigation.selectedDate)
             vm.selectDate(LocalDate(2027, 1, 1))
-            assertEquals(LocalDate(2026, 12, 9), vm.state.value.selectedDate)
+            assertEquals(LocalDate(2026, 12, 9), vm.state.value.navigation.selectedDate)
         } finally { store.clear(); runCurrent(); Dispatchers.resetMain() }
     }
 
@@ -138,13 +140,13 @@ class AppViewModelTest {
             }
             override suspend fun write(value: String) = error("No write expected")
         }, DateSource { today }, dispatcher)
-        val first = graph.container.koin.get<AppViewModel>()
+        val first = graph.container.koin.get<AppViewModel> { parametersOf(SavedStateHandle()) }
         val firstStore = owner(first)
         var secondStore: ViewModelStore? = null
         try {
             runCurrent()
             firstStore.clear(); runCurrent()
-            val second = graph.container.koin.get<AppViewModel>()
+            val second = graph.container.koin.get<AppViewModel> { parametersOf(SavedStateHandle()) }
             secondStore = owner(second)
             runCurrent()
             assertIs<AppLoadState.Ready>(second.state.value.load)

@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -21,6 +20,7 @@ import dev.kbzhu.di.ApplicationGraph
 import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
 import org.koin.core.scope.Scope
+import dev.kbzhu.presentation.navigation.AppTab
 import dev.kbzhu.presentation.app.AppViewModel
 import dev.kbzhu.presentation.app.AppUiState
 import dev.kbzhu.presentation.app.AppLoadState
@@ -71,15 +71,15 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
     val observeDiary = koinInject<ObserveDiaryUseCase>(scope = diaryScope)
     val diary = observeDiary()
     val data by diary.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableIntStateOf(0) }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    val navigation = appState.navigation
+    val addFood = navigation.addFood
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     var busy by remember { mutableStateOf(false) }
     val today = appState.today
-    val selectedDate = appState.selectedDate
+    val selectedDate = navigation.selectedDate
     val save: SaveAction = { operation, success ->
         if (!busy) {
             busy = true
@@ -102,12 +102,12 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = adding || page != 0,
+        isBackEnabled = addFood != null || navigation.tab != AppTab.Home,
     ) {
         if (!busy) {
             focusManager.clearFocus()
             keyboard?.hide()
-            if (adding) adding = false else page = 0
+            appViewModel.back()
         }
     }
     Scaffold(
@@ -116,16 +116,21 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            if (!adding && page != 2) FloatingActionButton(
-                onClick = { if (!busy) { if (page == 0) appViewModel.selectToday(); adding = true } },
+            if (addFood == null && navigation.tab != AppTab.Profile) FloatingActionButton(
+                onClick = { if (!busy) appViewModel.openAddFood() },
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = MaterialTheme.shapes.large,
             ) { LineIcon(AppIcon.Plus, stringResource(Res.string.add_food), Modifier.size(28.dp)) }
         },
         bottomBar = {
-            if (!adding) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                listOf(stringResource(Res.string.home) to AppIcon.Home, stringResource(Res.string.diary) to AppIcon.Journal, stringResource(Res.string.profile) to AppIcon.Profile).forEachIndexed { index, item ->
-                    NavigationBarItem(selected = page == index, onClick = { if (!busy) page = index },
+            if (addFood == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                AppTab.entries.forEach { tab ->
+                    val item = when (tab) {
+                        AppTab.Home -> stringResource(Res.string.home) to AppIcon.Home
+                        AppTab.Diary -> stringResource(Res.string.diary) to AppIcon.Journal
+                        AppTab.Profile -> stringResource(Res.string.profile) to AppIcon.Profile
+                    }
+                    NavigationBarItem(selected = navigation.tab == tab, onClick = { if (!busy) appViewModel.selectTab(tab) },
                         icon = { LineIcon(item.second) }, label = { Text(item.first) },
                         colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary))
@@ -135,11 +140,12 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (adding) AddFoodScreen(data, diaryScope, selectedDate, busy, save, { adding = false }, { page = 1; adding = false })
-            else when (page) {
-                0 -> DashboardScreen(data, today, { page = 2 }, { appViewModel.selectToday(); page = 1 }, { appViewModel.selectToday(); adding = true })
-                1 -> DiaryScreen(data, diaryScope, selectedDate, today, { appViewModel.selectDate(it) }, { adding = true }, busy, save)
-                else -> ProfileScreen(data, diaryScope, busy, save)
+            if (addFood != null) key(addFood.id) {
+                AddFoodScreen(data, diaryScope, addFood.date, busy, save, appViewModel::closeAddFood, appViewModel::foodAdded)
+            } else when (navigation.tab) {
+                AppTab.Home -> DashboardScreen(data, today, { appViewModel.selectTab(AppTab.Profile) }, appViewModel::showDiaryToday, appViewModel::openAddFood)
+                AppTab.Diary -> DiaryScreen(data, diaryScope, selectedDate, today, appViewModel::selectDate, appViewModel::openAddFood, busy, save)
+                AppTab.Profile -> ProfileScreen(data, diaryScope, busy, save)
             }
         }
     }

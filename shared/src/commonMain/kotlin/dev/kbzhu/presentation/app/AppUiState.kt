@@ -1,5 +1,6 @@
 package dev.kbzhu.presentation.app
 
+import dev.kbzhu.presentation.navigation.AppNavigationState
 import dev.kbzhu.domain.repository.DiaryRepository
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
@@ -14,5 +15,5 @@ internal sealed interface AppLoadState {
 internal data class AppUiState(
     val load: AppLoadState,
     val today: LocalDate,
-    val selectedDate: LocalDate,
+    val navigation: AppNavigationState,
 )
