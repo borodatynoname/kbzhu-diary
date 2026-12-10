@@ -16,7 +16,8 @@ import dev.kbzhu.domain.usecase.CalculatePortionNutritionUseCase
 import dev.kbzhu.domain.usecase.AddDiaryEntryUseCase
 import dev.kbzhu.domain.usecase.SaveFoodUseCase
 import dev.kbzhu.domain.usecase.DeleteFoodUseCase
-import dev.kbzhu.domain.repository.DiaryRepository
+import org.koin.core.scope.Scope
+import org.koin.compose.koinInject
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.Food
 import dev.kbzhu.domain.model.Nutrition
@@ -32,11 +33,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun AddFoodScreen(data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
-    val calculatePortion = remember { CalculatePortionNutritionUseCase() }
-    val addEntry = remember(repo) { AddDiaryEntryUseCase(repo) }
-    val saveFood = remember(repo) { SaveFoodUseCase(repo) }
-    val deleteFood = remember(repo) { DeleteFoodUseCase(repo) }
+internal fun AddFoodScreen(data: DiarySnapshot, diaryScope: Scope, date: LocalDate, busy: Boolean, save: SaveAction, close: () -> Unit, added: () -> Unit) {
+    val calculatePortion = koinInject<CalculatePortionNutritionUseCase>(scope = diaryScope)
+    val addEntry = koinInject<AddDiaryEntryUseCase>(scope = diaryScope)
+    val saveFood = koinInject<SaveFoodUseCase>(scope = diaryScope)
+    val deleteFood = koinInject<DeleteFoodUseCase>(scope = diaryScope)
     var mode by rememberSaveable { mutableIntStateOf(if (data.foods.isEmpty()) 1 else 0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf(formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS)) }

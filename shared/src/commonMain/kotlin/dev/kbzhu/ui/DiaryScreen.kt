@@ -19,7 +19,8 @@ import androidx.compose.ui.unit.dp
 import dev.kbzhu.domain.usecase.CalculatePortionNutritionUseCase
 import dev.kbzhu.domain.usecase.UpdateDiaryPortionUseCase
 import dev.kbzhu.domain.usecase.DeleteDiaryEntryUseCase
-import dev.kbzhu.domain.repository.DiaryRepository
+import org.koin.core.scope.Scope
+import org.koin.compose.koinInject
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.model.DiaryEntry
 import dev.kbzhu.domain.validation.PortionLimits
@@ -35,11 +36,12 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DiaryScreen(
-    data: DiarySnapshot, repo: DiaryRepository, date: LocalDate, today: LocalDate,
+    data: DiarySnapshot, diaryScope: Scope, date: LocalDate, today: LocalDate,
     selectDate: (LocalDate) -> Unit, openAdd: () -> Unit, busy: Boolean, save: SaveAction,
 ) {
-    val updatePortion = remember(repo) { UpdateDiaryPortionUseCase(repo) }
-    val deleteEntry = remember(repo) { DeleteDiaryEntryUseCase(repo) }
+    val calculatePortion = koinInject<CalculatePortionNutritionUseCase>(scope = diaryScope)
+    val updatePortion = koinInject<UpdateDiaryPortionUseCase>(scope = diaryScope)
+    val deleteEntry = koinInject<DeleteDiaryEntryUseCase>(scope = diaryScope)
     var datePicker by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<DiaryEntry?>(null) }
     var deleting by remember { mutableStateOf<DiaryEntry?>(null) }
@@ -101,7 +103,7 @@ internal fun DiaryScreen(
     }
     if (datePicker) CalendarDialog(date, today, { datePicker = false }, { selectDate(it); datePicker = false })
     editing?.let { entry ->
-        PortionDialog(entry, busy, { editing = null }) { grams -> save({ updatePortion(entry.id, grams) }, { editing = null }) }
+        PortionDialog(entry, calculatePortion, busy, { editing = null }) { grams -> save({ updatePortion(entry.id, grams) }, { editing = null }) }
     }
     deleting?.let { entry ->
         ConfirmDelete(stringResource(Res.string.delete_entry_title), stringResource(Res.string.delete_entry_message, entry.foodName, formatGrams(entry.grams)), busy,
@@ -170,8 +172,7 @@ private fun CalendarDialog(date: LocalDate, today: LocalDate, dismiss: () -> Uni
 }
 
 @Composable
-private fun PortionDialog(entry: DiaryEntry, busy: Boolean, dismiss: () -> Unit, confirm: (Double) -> Unit) {
-    val calculatePortion = remember { CalculatePortionNutritionUseCase() }
+private fun PortionDialog(entry: DiaryEntry, calculatePortion: CalculatePortionNutritionUseCase, busy: Boolean, dismiss: () -> Unit, confirm: (Double) -> Unit) {
     var grams by remember { mutableStateOf(formatEditableNumber(entry.grams)) }
     var error by remember { mutableStateOf<StringResource?>(null) }
     AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text(stringResource(Res.string.edit_portion)) },

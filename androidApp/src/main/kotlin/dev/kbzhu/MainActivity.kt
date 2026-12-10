@@ -5,13 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dev.kbzhu.ui.App
-import dev.kbzhu.data.repository.LocalDiaryRepositoryLoader
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val loader = LocalDiaryRepositoryLoader(AndroidStorage(applicationContext))
-        setContent { App(loader) }
+        val graph = (application as DiaryApplication).graph
+        setContent { App(graph) }
     }
 }

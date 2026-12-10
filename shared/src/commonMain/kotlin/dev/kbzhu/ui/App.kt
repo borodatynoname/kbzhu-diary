@@ -18,12 +18,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.domain.repository.DiaryRepository
+import dev.kbzhu.di.ApplicationGraph
+import org.koin.compose.KoinIsolatedContext
+import org.koin.compose.koinInject
+import org.koin.core.scope.Scope
 import dev.kbzhu.domain.usecase.LoadDiaryUseCase
 import dev.kbzhu.domain.usecase.ObserveDiaryUseCase
 import dev.kbzhu.domain.repository.DiaryRepositoryException
 import dev.kbzhu.presentation.error.messageResource
 import org.jetbrains.compose.resources.StringResource
-import dev.kbzhu.domain.repository.DiaryRepositoryLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -34,13 +37,18 @@ import kotlin.time.Clock
 typealias SaveAction = (suspend () -> Unit, () -> Unit) -> Unit
 
 @Composable
-fun App(loader: DiaryRepositoryLoader) {
-    val loadDiary = remember(loader) { LoadDiaryUseCase(loader) }
+fun App(graph: ApplicationGraph) {
+    KoinIsolatedContext(graph.container) { AppRoute(graph) }
+}
+
+@Composable
+private fun AppRoute(graph: ApplicationGraph) {
+    val loadDiary = koinInject<LoadDiaryUseCase>()
     DiaryTheme {
-        var repository by remember(loader) { mutableStateOf<DiaryRepository?>(null) }
-        var loadError by remember(loader) { mutableStateOf<StringResource?>(null) }
+        var repository by remember(graph) { mutableStateOf<DiaryRepository?>(null) }
+        var loadError by remember(graph) { mutableStateOf<StringResource?>(null) }
         var retry by remember { mutableIntStateOf(0) }
-        LaunchedEffect(loader, retry) {
+        LaunchedEffect(graph, retry) {
             loadError = null
             try { repository = loadDiary() }
             catch (e: CancellationException) { throw e }
@@ -50,7 +58,7 @@ fun App(loader: DiaryRepositoryLoader) {
         val repo = repository
         Surface(Modifier.fillMaxSize()) {
             when {
-                repo != null -> DiaryApp(repo)
+                repo != null -> DiaryApp(repo, graph.diaryScope(repo))
                 loadError != null -> Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(Res.string.load_error_title), style = MaterialTheme.typography.headlineSmall)
                     Text(stringResource(requireNotNull(loadError)))
@@ -65,8 +73,9 @@ fun App(loader: DiaryRepositoryLoader) {
 }
 
 @Composable
-private fun DiaryApp(repo: DiaryRepository) {
-    val diary = remember(repo) { ObserveDiaryUseCase(repo)() }
+private fun DiaryApp(repo: DiaryRepository, diaryScope: Scope) {
+    val observeDiary = koinInject<ObserveDiaryUseCase>(scope = diaryScope)
+    val diary = observeDiary()
     val data by diary.collectAsState()
     var page by rememberSaveable { mutableIntStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -140,11 +149,11 @@ private fun DiaryApp(repo: DiaryRepository) {
     ) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (adding) AddFoodScreen(data, repo, selectedDate, busy, save, { adding = false }, { page = 1; adding = false })
+            if (adding) AddFoodScreen(data, diaryScope, selectedDate, busy, save, { adding = false }, { page = 1; adding = false })
             else when (page) {
                 0 -> DashboardScreen(data, today, { page = 2 }, { selectedDate = today; page = 1 }, { selectedDate = today; adding = true })
-                1 -> DiaryScreen(data, repo, selectedDate, today, { selectedDate = it }, { adding = true }, busy, save)
-                else -> ProfileScreen(data, repo, busy, save)
+                1 -> DiaryScreen(data, diaryScope, selectedDate, today, { selectedDate = it }, { adding = true }, busy, save)
+                else -> ProfileScreen(data, diaryScope, busy, save)
             }
         }
     }

@@ -7,7 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.domain.repository.DiaryRepository
+import org.koin.core.scope.Scope
+import org.koin.compose.koinInject
 import dev.kbzhu.domain.model.DiarySnapshot
 import dev.kbzhu.domain.usecase.CalculateDailyNutritionUseCase
 import dev.kbzhu.domain.usecase.SaveNutritionGoalsUseCase
@@ -24,9 +25,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun ProfileScreen(data: DiarySnapshot, repo: DiaryRepository, busy: Boolean, save: SaveAction) {
-    val calculateDailyNutrition = remember { CalculateDailyNutritionUseCase() }
-    val saveGoals = remember(repo) { SaveNutritionGoalsUseCase(repo) }
+internal fun ProfileScreen(data: DiarySnapshot, diaryScope: Scope, busy: Boolean, save: SaveAction) {
+    val calculateDailyNutrition = koinInject<CalculateDailyNutritionUseCase>(scope = diaryScope)
+    val saveGoals = koinInject<SaveNutritionGoalsUseCase>(scope = diaryScope)
     val profile = data.profile
     var age by remember(profile) { mutableStateOf(profile?.age?.toString().orEmpty()) }
     var height by remember(profile) { mutableStateOf(profile?.heightCm?.let(::formatEditableNumber).orEmpty()) }
