@@ -1,6 +1,6 @@
 # План рефакторинга
 
-Дата создания: 9 декабря 2026 года. Статус: **этап 5 (R17–R25) завершён; PR №5 в develop, не влит**.
+Дата создания: 9 декабря 2026 года. Статус: **этап 6 (R26–R29) завершён; PR №6 в develop, не влит**.
 
 Рабочий процесс: `main` → `develop` → `refactoring/stage-N`, где N — номер этапа.
 Для текущего этапа используется `refactoring/stage-5`; Pull Request открывается в `develop`.
@@ -334,7 +334,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 
 ## Этап 6 — Дизайн-токены и итоговый нейминг
 
-- [ ] **R26 — Определить и применить дизайн-токены общих компонентов.**
+- [x] **R26 — Определить и применить дизайн-токены общих компонентов.**
   Зависимости: R25.
   Результат: осмысленные общие отступы, размеры карточек/полей/кнопок/иконок,
   формы и стили текста в дизайн-системе. Сначала перевести переиспользуемые компоненты;
@@ -342,7 +342,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   Готовность и проверки: сравнить компоненты до/после в светлой/тёмной теме
   и компактном размере. Не сводить работу к DIMEN_16 и единому глобальному файлу констант.
 
-- [ ] **R27 — Перевести размеры экранов и оставшиеся настройки на именованные значения.**
+- [x] **R27 — Перевести размеры экранов и оставшиеся настройки на именованные значения.**
   Зависимости: R26.
   Результат: экраны используют общие токены или явные настройки компонента.
   Необъяснённые значения по умолчанию и интервалы перенести к соответствующему разделу или бизнес-правилу.
@@ -350,14 +350,14 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   Готовность и проверки: сравнение экранов не показывает непреднамеренных изменений;
   текст читаем, области нажатия удобны, клавиатура и системные отступы работают как раньше.
 
-- [ ] **R28 — Проверить нейминг, принадлежность пакетов и устаревший код.**
+- [x] **R28 — Проверить нейминг, принадлежность пакетов и устаревший код.**
   Зависимости: R27.
   Результат: понятные имена публичных типов/событий/функций, единый нейминг разделов
   приложения, ясные обязанности файлов, удаление неиспользуемых импортов/помощников/временных адаптеров.
   Готовность и проверки: нет числовых соглашений для экранов/режимов, циклов зависимостей,
   потерянных исходных файлов и пустых исходных модулей. Платформенные адаптеры и JVM-цель тестов сохранены.
 
-- [ ] **R29 — Проверить сборку картинок README как отдельный инструмент.**
+- [x] **R29 — Проверить сборку картинок README как отдельный инструмент.**
   Зависимости: R00; задача независима от рефакторинга приложения.
   Результат: убедиться, что `scripts/render-readme.swift` используется только для документации;
   описать ограничение macOS и локальное хранение исходных/готовых изображений.
@@ -451,6 +451,11 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 | R24 | Выполнена, 10 декабря 2026 года | ProfileRoute наблюдает ProfileViewModel; ProfileScreen принимает ProfileUiState/ProfileEvent. Разбор ввода/use cases/сохранение удалены из composable. 96 JVM-тестов, Android APK/Lint, Kotlin iOS compilation прошли. Android: ошибки, dropdown активности, расчёт 2136, ручные точные значения и cold reload; iOS: расчёт/ручные цели, перезапуск, ввод и клавиатура прошли. Дизайн сохранён. | Коммит [1b88eac](https://github.com/borodatynoname/kbzhu-diary/commit/1b88eac), опубликован; [PR №5](https://github.com/borodatynoname/kbzhu-diary/pull/5) → develop. |
 | R25 | Выполнена, 10 декабря 2026 года | Удалены SaveAction, NutritionFields, временные адаптеры и корневой snapshot observer. Экраны получают значения/события; сохранение только в viewModelScope, effects подтверждаются до обработки. Проверены импорты экранов, дублирующие события/ошибки/отмена и общий guard между владельцами. Локальное состояние прокрутки/меню/date-picker документировано. 97 JVM-тестов, Android APK/Lint (0 замечаний), Kotlin iOS Simulator compilation и Xcode build прошли. После очистки: 2 iOS XCTest (0 ошибок, /private/tmp/kbzhu-stage5-final.xcresult); Android профиль, библиотека/история и kill/relaunch открытого черновика повторно прошли. | Коммит [b1ba481](https://github.com/borodatynoname/kbzhu-diary/commit/b1ba481), опубликован; [PR №5](https://github.com/borodatynoname/kbzhu-diary/pull/5) → develop. |
 | Проверка этапа 5 | Выполнена, 10 декабря 2026 года | R17–R25 завершены. 97 JVM-тестов (0 ошибок), Android debug/Lint (0 замечаний), Kotlin iOS Simulator compilation, Xcode build и 2 iOS XCTest прошли. Итоговый bundle: /private/tmp/kbzhu-stage5-final.xcresult. Android: профиль/валидация/dropdown/ручная точность/cold reload, библиотека/история, дробные порции/удаление, даты/календарь/Back, поворот и восстановление открытого черновика после kill/relaunch; повреждённый/будущий JSON не перезаписывается при load/retry. Финальные профиль/библиотека/черновик повторены после удаления root observer. Экраны проверены на DI/data/use-case lookup; schema v1, domain/data и frozen fixtures не менялись. Android QA-файл и поворот восстановлены; остановлены только отдельные QA-устройства. UIKit controller reconstruction и iOS process restoration несохранённых форм отдельно не проверялись. Следующий этап: R26–R28, не начат. | Ветка refactoring/stage-5 опубликована; [PR №5](https://github.com/borodatynoname/kbzhu-diary/pull/5) → develop, не влит. main не изменён. |
+| R26 | Выполнена, 10 декабря 2026 года | Тематические токены карточек/полей/переключателей/иконок, типографика и формы сохраняют исходные значения и Modifier. 97 JVM-тестов, Android APK/Kotlin iOS Simulator compilation и Xcode build прошли. Эталон: 24 Android-снимка (светлая/тёмная × 360×780/360×640); после R26 сравнены 12 состояний компонентов. Статичные виды совпадают; нижние части профиля различаются прокруткой, отдельно осмотрены и выровнены для сравнения. Главная iOS в обеих темах совпадает по пикселям в области приложения. | Коммит [a2b767c](https://github.com/borodatynoname/kbzhu-diary/commit/a2b767c), опубликован; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop. |
+| R27 | Выполнена, 10 декабря 2026 года | Размеры вызовов UI заменены общими ScreenLayoutTokens и частными токенами разделов; масштаб процентов, масса 100 г из FoodLimits и формат checkpoint именованы без изменения значений. Типографика Home сливается с LocalTextStyle, сохраняя исходные метрики. 97 JVM-тестов, Android APK/Lint (0 замечаний), Kotlin iOS Simulator compilation и Xcode build прошли. Сравнены 24 Android-снимка в светлой/тёмной теме, 360×780 и 360×640: 20 статичных областей приложения совпали по пикселям, 4 нижние части профиля осмотрены отдельно из-за смещения прокрутки. Главная iOS обеих тем совпала. В первом прогоне был FocusEvent ANR: main runnable в Compose layout, 9.5 с ожидания CPU, графический сервис перегружен; затем bad color buffer handle и устаревший ADB transport. QA-эмулятор перезапущен, transport переподключён, повтор завершён; ошибочный снимок исключён. Финальная проверка ввода/клавиатуры после R28 прошла: компактный Android с soft keyboard и 2 iOS XCTest. | Коммит [4012fe7](https://github.com/borodatynoname/kbzhu-diary/commit/4012fe7), опубликован; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop. |
+| R29 | Выполнена, 10 декабря 2026 года | Swift/AppKit/CoreGraphics/ImageIO-рендер — отдельный macOS-инструмент документации: пять локальных исходных PNG, два PNG галереи. Все 7 PNG открыты/проверены, размеры и ссылки корректны; ссылок на скрипт в Gradle/Xcode нет. В README и инструкции описаны границы, зависимость от macOS и отличие от SwiftUI-хоста. Код/изображения не менялись; генератор не запускался согласно критерию задачи. | Коммит [5aa6e53](https://github.com/borodatynoname/kbzhu-diary/commit/5aa6e53), опубликован; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop. |
+| R28 | Выполнена, 10 декабря 2026 года | Общие composable выделены в ui/components по обязанностям, тема — в ui/theme. Явные имена DecimalInputField/DropdownChoiceField/DeleteConfirmationDialog/NutritionPreviewCard; события с глаголами ChangePortionGrams/SaveGoals/ConfirmFoodDeletion. Payload FeatureEffect отделён от runner, Route используют viewModel/diaryScope. Удалены 3 неподключённые иконки, неиспользуемые импорты и старые общие файлы. Границы domain/data/presentation/UI проверены, циклов между слоями не найдено; Android/iOS/JVM source sets и оба Gradle-модуля сохранены. 97 JVM-тестов, Android APK/Lint (0 замечаний), Kotlin iOS Simulator compilation прошли. Финальные UI-прогоны прошли: Android профиль/клавиатура и 2 iOS XCTest. Первый XCTest обнаружил ошибку автоматического фокуса ввода; помощник теперь проверяет фокус и точное значение, повтор прошёл. | Коммит [4c59089](https://github.com/borodatynoname/kbzhu-diary/commit/4c59089), опубликован; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop. |
+| Проверка этапа 6 | Выполнена, 10 декабря 2026 года | R26–R29 завершены. 97 JVM-тестов, Android debug/Lint (0 замечаний), Kotlin iOS Simulator compilation, Xcode build и 2 iOS XCTest прошли (/private/tmp/kbzhu-stage6-final-2.xcresult). Android: светлая/тёмная × 360×780/360×640, 24 снимка; 20 статичных областей совпадают, 4 scrolled профиля проверены отдельно. На финальном нейминге 4 Home Android и 2 Home iOS совпадают по пикселям в области приложения. Android compact dark: soft keyboard, скролл, создание продукта, 37,5 г → 75 ккал; профиль: ошибки/dropdown/2136 ккал/точные ручные цели/cold reload. Исходные QA JSON восстановлены побайтно. ANR/графика эмулятора и исправление focus помощника XCTest описаны выше; источник приложения для них не менялся. Swift-рендер и PNG не менялись/не перегенерировались. Это не performance benchmark; UIKit controller recreation и native business unit tests отдельно не запускались. Этап 7 не начат. | Ветка refactoring/stage-6 опубликована; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop, не влит. XCTest helper: [a1008e6](https://github.com/borodatynoname/kbzhu-diary/commit/a1008e6). Документация завершается текущим коммитом; main не изменён. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.

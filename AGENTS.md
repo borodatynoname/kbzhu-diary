@@ -24,6 +24,10 @@ read docs/refactoring/PLAN.md before starting or resuming. Load only relevant fi
 - Commands belong to viewModelScope; OperationStatus guards pending writes/navigation.
   Never automatically replay an interrupted create/add. Preserve exact per-visit food
   checkpoints in root SavedStateHandle and clear the child owner/checkpoint on close.
+- Keep reusable rendering in ui/components and design tokens in ui/theme. Screen-specific
+  geometry belongs in private feature token groups; name roles rather than numeric values.
+  Preserve inherited text metrics when extracting styles. Icon path geometry stays local.
+  Preserve component Modifier parameters; do not introduce a global DIMEN_N constant bag.
 - Use the version catalog, stable compatible dependencies, and Gradle Wrapper.
 - Use constructor injection; avoid unnecessary modules, frameworks, and abstractions.
 - Route application commands and calculation previews through domain use cases. Keep

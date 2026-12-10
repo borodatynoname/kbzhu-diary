@@ -1,5 +1,7 @@
 package dev.kbzhu.ui
 
+import dev.kbzhu.ui.components.*
+
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -15,6 +17,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import dev.kbzhu.ui.theme.DiaryTheme
+import dev.kbzhu.ui.theme.ScreenLayoutTokens
 import androidx.compose.ui.unit.dp
 import dev.kbzhu.di.ApplicationGraph
 import org.koin.compose.KoinIsolatedContext
@@ -49,7 +53,7 @@ private fun AppRoute(graph: ApplicationGraph) {
         Surface(Modifier.fillMaxSize()) {
             when {
                 load is AppLoadState.Ready -> DiaryApp(graph.diaryScope(load.repository), state, viewModel)
-                load is AppLoadState.Failed -> Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                load is AppLoadState.Failed -> Column(Modifier.safeDrawingPadding().padding(AppScaffoldTokens.LoadFailurePadding), verticalArrangement = Arrangement.spacedBy(ScreenLayoutTokens.SectionSpacing)) {
                     Text(stringResource(Res.string.load_error_title), style = MaterialTheme.typography.headlineSmall)
                     Text(stringResource(load.message))
                     Button(onClick = viewModel::retryLoad) { Text(stringResource(Res.string.retry)) }
@@ -96,14 +100,14 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
                 onClick = { if (canNavigate()) appViewModel.openAddFood() },
                 containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
                 shape = MaterialTheme.shapes.large,
-            ) { LineIcon(AppIcon.Plus, stringResource(Res.string.add_food), Modifier.size(28.dp)) }
+            ) { LineIcon(AppIcon.Plus, stringResource(Res.string.add_food), Modifier.size(AppScaffoldTokens.AddIconSize)) }
         },
         bottomBar = {
-            if (addFood == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+            if (addFood == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = AppScaffoldTokens.NavigationElevation) {
                 AppTab.entries.forEach { tab ->
                     val item = when (tab) {
                         AppTab.Home -> stringResource(Res.string.home) to AppIcon.Home
-                        AppTab.Diary -> stringResource(Res.string.diary) to AppIcon.Journal
+                        AppTab.Diary -> stringResource(Res.string.diary) to AppIcon.Diary
                         AppTab.Profile -> stringResource(Res.string.profile) to AppIcon.Profile
                     }
                     NavigationBarItem(selected = navigation.tab == tab, onClick = { if (canNavigate()) appViewModel.selectTab(tab) },
@@ -132,4 +136,10 @@ private fun DiaryApp(diaryScope: Scope, appState: AppUiState, appViewModel: AppV
             }
         }
     }
+}
+
+private object AppScaffoldTokens {
+    val LoadFailurePadding = 24.dp
+    val AddIconSize = 28.dp
+    val NavigationElevation = 0.dp
 }

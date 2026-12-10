@@ -132,7 +132,7 @@ class FoodViewModelTest {
             persistence.write(StoredFoodDraft(FoodInputMode.Library, FoodFormState(), food.id, "37,5", "", pendingEntry = true))
             val entry = createVm(repo, root); second = ViewModelStore().apply { put("food", entry) }
             entry.addSelected(); assertTrue(entry.state.value.completed)
-            assertEquals(EffectAction.Added, entry.effect.value!!.action)
+            assertEquals(FeatureEffectAction.DiaryEntryAdded, entry.effect.value!!.action)
             assertEquals(Res.string.interrupted_diary_save, entry.effect.value!!.message)
             assertTrue(repo.data.value.entries.isEmpty())
         } finally { first.clear(); second?.clear(); runCurrent(); Dispatchers.resetMain() }

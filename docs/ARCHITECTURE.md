@@ -289,3 +289,34 @@ date-picker visibility/selection, dropdown expansion and focus/keyboard/snackbar
 FoodScreen's mode/selection effect only resets scrolling. DatePickerState does not mutate
 the selected business date until the user confirms an event. Design-token work belongs to
 stage 6; existing geometry and visual structure are preserved here.
+
+
+## Design-system ownership and naming (stage 6)
+
+| Package/files | Responsibility |
+| --- | --- |
+| `ui/*Route.kt` | Resolve feature ViewModels, collect state/effects and connect navigation callbacks |
+| `ui/*Screen.kt` | Render immutable feature state; keep feature-specific geometry in small private token groups |
+| `ui/components` | Cards, fields, selection controls, headings, validation/deletion UI, nutrition previews and line icons |
+| `ui/theme` | Material theme, shapes, typography, component-role tokens and shared screen rhythm |
+| `presentation/operation/FeatureEffect.kt` | Immutable effect payload and explicit Saved/DiaryEntryAdded/ShowMessage actions |
+| `presentation/operation/FeatureMutations.kt` | ViewModel-owned command execution, busy guard and acknowledged effect state |
+
+`AppTextField`, `DecimalInputField`, `SegmentedChoice`, `DropdownChoiceField`,
+`DeleteConfirmationDialog`, `FoodPlaceholderIcon` and `NutritionPreviewCard` describe what
+they render. The old catch-all Components.kt is removed; HomeScreen no longer hosts shared
+nutrition widgets used by other screens. Routes consistently name the loaded Koin scope
+`diaryScope` and their owner `viewModel`/`appViewModel`.
+
+Feature events use explicit verbs, e.g. ChangePortionGrams, ChangeNewFoodName,
+RequestEntryDeletion and SaveGoals. The icon name Diary matches the tab; unused More,
+Search and Check paths were removed. These rendering/event types are not serialized;
+profile enums, navigation/checkpoint names and the persistent v1 JSON remain unchanged.
+
+Role-based tokens preserve all approved values. A shared card/input token controls the
+component; unrelated equal numbers do not have to share an accidental global constant.
+Screen-specific ring/calendar/editor settings remain private to their feature. Extracted
+Home text styles merge into LocalTextStyle to retain inherited line/font metrics. Vector
+path coordinates, normalized fractions and layout weights stay structural, not business
+policy. Domain/data remain independent of UI/theme/DI, and the platform adapters/JVM test
+target remain required source sets.

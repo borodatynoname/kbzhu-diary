@@ -195,3 +195,45 @@ The QA JSON bytes/rotation were restored; only the task's disposable devices wer
 Earlier stage-5 navigation, portion, calendar and load/retry scenarios also passed.
 UIKit controller reconstruction and iOS process restoration of unsaved drafts are not
 separately automated or promised. The real iOS cold-launch check reloads persistent JSON.
+
+
+## Stage-6 tokens, naming and visual verification
+
+Executed on 2026-12-10: 97 JVM tests (zero failures), Android debug/Lint (zero issues),
+Kotlin iOS Simulator compilation, Xcode app build and two iPhone 17/iOS 27.2 XCTest UI
+tests passed. Result bundle: `/private/tmp/kbzhu-stage6-final-2.xcresult`.
+The common suite ran on JVM; these are native UI tests, not iOS business unit tests.
+
+The disposable Android QA installation was captured before and after the token migration:
+light/dark at 360×780 and 360×640 dp, six states per configuration (24 screenshots).
+Twenty static app viewports matched exactly after masking system status/gesture bars;
+the four scrolled profile-action views were inspected separately with their differing
+scroll offsets. Final Home snapshots after component/event renaming matched in all four
+Android configurations. Final iOS Home snapshots matched the baseline in both themes.
+This verifies preserved rendering and is not a performance benchmark.
+
+On the final Android APK, compact dark mode exercised the visible soft keyboard, form
+scrolling, food creation and a comma portion of 37.5 g producing 75 kcal. The profile
+scenario checked invalid age, activity dropdown, a 2136 kcal calculation, exact manual
+values, tab changes and cold reload. iOS exercised calculated/manual goals, reusable food
+creation/search/edit/deletion, portion edit/validation, preserved historical nutrition,
+entry deletion, cold launch and the Russian monthly calendar.
+
+One initial Android matrix run hit a FocusEvent input ANR. Its trace showed a runnable
+Compose layout thread with about 9.5 seconds of scheduler waiting, high graphics-service
+CPU pressure, followed by an emulator color-buffer error and stale ADB transport. The
+invalid capture was excluded; the repeated matrix passed after QA emulator restart and
+transport reconnection. No production workaround was added for this observation.
+
+The first final XCTest exposed an automation focus race after keyboard dismissal: fat
+input landed in protein and the empty fat field correctly failed validation. The helper
+now verifies the intended field's keyboard focus and exact entered value before advancing.
+Its bounded retries only focus the field; they never repeat a persistence action. Both
+UI tests passed on the repeated run.
+
+Both QA JSON backups were restored byte-for-byte, display/theme overrides were reset and
+only the task's QA devices were stopped. Domain/data/schema/frozen fixtures, renderer code
+and seven tracked PNG files were unchanged. The macOS README renderer was audited without
+regenerating images. UIKit-controller reconstruction and native business unit tests remain
+outside this phase; stage 7 is still unchecked. Process-restoration evidence from stage 5
+is separate and was not claimed as a new stage-6 process-kill run.

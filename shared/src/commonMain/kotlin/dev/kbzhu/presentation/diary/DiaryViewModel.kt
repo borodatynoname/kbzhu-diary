@@ -31,13 +31,13 @@ internal class DiaryViewModel(
     fun onEvent(event: DiaryEvent) {
         when (event) {
             is DiaryEvent.SelectDate -> selectDate(event.date)
-            is DiaryEvent.Edit -> edit(event.id)
-            is DiaryEvent.Delete -> requestDelete(event.id)
-            is DiaryEvent.GramsChanged -> changeGrams(event.value)
+            is DiaryEvent.EditPortion -> edit(event.id)
+            is DiaryEvent.RequestEntryDeletion -> requestDelete(event.id)
+            is DiaryEvent.ChangePortionGrams -> changeGrams(event.value)
             DiaryEvent.SavePortion -> savePortion()
-            DiaryEvent.DismissEdit -> dismissEdit()
-            DiaryEvent.ConfirmDelete -> confirmDelete()
-            DiaryEvent.DismissDelete -> dismissDelete()
+            DiaryEvent.DismissPortionEditor -> dismissEdit()
+            DiaryEvent.ConfirmEntryDeletion -> confirmDelete()
+            DiaryEvent.DismissEntryDeletion -> dismissDelete()
         }
     }
     fun consumeEffect(id: Long) = mutations.consume(id)

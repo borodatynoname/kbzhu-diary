@@ -2,6 +2,8 @@ package dev.kbzhu.presentation.food
 
 import dev.kbzhu.domain.model.Food
 import dev.kbzhu.domain.model.Nutrition
+import dev.kbzhu.domain.validation.FoodLimits
+import dev.kbzhu.presentation.formatting.formatEditableNumber
 import dev.kbzhu.presentation.input.NutritionField
 import dev.kbzhu.presentation.input.NutritionInputValues
 import kotlinx.datetime.LocalDate
@@ -17,7 +19,7 @@ internal data class FoodUiState(
     val search: String = "",
     val selectedId: String? = null,
     val selected: Food? = null,
-    val grams: String = "100",
+    val grams: String = formatEditableNumber(FoodLimits.REFERENCE_MASS_GRAMS),
     val preview: Nutrition? = null,
     val portionError: StringResource? = null,
     val newFood: FoodFormState = FoodFormState(),
@@ -28,20 +30,20 @@ internal data class FoodUiState(
 )
 
 internal sealed interface FoodEvent {
-    data class Mode(val value: FoodInputMode) : FoodEvent
-    data class Search(val value: String) : FoodEvent
-    data class Select(val id: String?) : FoodEvent
-    data class Grams(val value: String) : FoodEvent
-    data class Name(val value: String) : FoodEvent
-    data class Nutrient(val field: NutritionField, val value: String) : FoodEvent
-    data class Edit(val id: String) : FoodEvent
-    data class EditName(val value: String) : FoodEvent
-    data class EditNutrient(val field: NutritionField, val value: String) : FoodEvent
-    data class Delete(val id: String) : FoodEvent
-    data object SaveNew : FoodEvent
-    data object AddEntry : FoodEvent
-    data object SaveEdit : FoodEvent
-    data object DismissEdit : FoodEvent
-    data object ConfirmDelete : FoodEvent
-    data object DismissDelete : FoodEvent
+    data class ChangeInputMode(val value: FoodInputMode) : FoodEvent
+    data class ChangeSearchQuery(val value: String) : FoodEvent
+    data class SelectFood(val id: String?) : FoodEvent
+    data class ChangePortionGrams(val value: String) : FoodEvent
+    data class ChangeNewFoodName(val value: String) : FoodEvent
+    data class ChangeNewFoodNutrient(val field: NutritionField, val value: String) : FoodEvent
+    data class EditFood(val id: String) : FoodEvent
+    data class ChangeEditedFoodName(val value: String) : FoodEvent
+    data class ChangeEditedFoodNutrient(val field: NutritionField, val value: String) : FoodEvent
+    data class RequestFoodDeletion(val id: String) : FoodEvent
+    data object SaveNewFood : FoodEvent
+    data object AddDiaryEntry : FoodEvent
+    data object SaveEditedFood : FoodEvent
+    data object DismissFoodEditor : FoodEvent
+    data object ConfirmFoodDeletion : FoodEvent
+    data object DismissFoodDeletion : FoodEvent
 }

@@ -2,8 +2,6 @@ package dev.kbzhu.presentation.food
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.kbzhu.domain.model.Food
-import dev.kbzhu.domain.model.Nutrition
 import dev.kbzhu.domain.usecase.*
 import dev.kbzhu.domain.validation.FoodLimits
 import dev.kbzhu.domain.validation.PortionLimits
@@ -41,28 +39,28 @@ internal class FoodViewModel(
 
     init {
         refresh()
-        if (pendingCreate) { pendingCreate = false; persist(); mutations.success(EffectAction.Message, Res.string.interrupted_food_save) }
-        if (pendingEntry) mutations.success(EffectAction.Added, Res.string.interrupted_diary_save)
+        if (pendingCreate) { pendingCreate = false; persist(); mutations.success(FeatureEffectAction.ShowMessage, Res.string.interrupted_food_save) }
+        if (pendingEntry) mutations.success(FeatureEffectAction.DiaryEntryAdded, Res.string.interrupted_diary_save)
         viewModelScope.launch { diary.collect { refresh() } }
     }
     fun onEvent(event: FoodEvent) {
         when (event) {
-            is FoodEvent.Mode -> setMode(event.value)
-            is FoodEvent.Search -> setSearch(event.value)
-            is FoodEvent.Select -> selectFood(event.id)
-            is FoodEvent.Grams -> setGrams(event.value)
-            is FoodEvent.Name -> setName(event.value)
-            is FoodEvent.Nutrient -> setNutrition(event.field, event.value)
-            is FoodEvent.Edit -> editFood(event.id)
-            is FoodEvent.EditName -> editName(event.value)
-            is FoodEvent.EditNutrient -> editNutrition(event.field, event.value)
-            is FoodEvent.Delete -> requestDelete(event.id)
-            FoodEvent.SaveNew -> saveNewFood()
-            FoodEvent.AddEntry -> addSelected()
-            FoodEvent.SaveEdit -> saveEdit()
-            FoodEvent.DismissEdit -> dismissEdit()
-            FoodEvent.ConfirmDelete -> confirmDelete()
-            FoodEvent.DismissDelete -> dismissDelete()
+            is FoodEvent.ChangeInputMode -> setMode(event.value)
+            is FoodEvent.ChangeSearchQuery -> setSearch(event.value)
+            is FoodEvent.SelectFood -> selectFood(event.id)
+            is FoodEvent.ChangePortionGrams -> setGrams(event.value)
+            is FoodEvent.ChangeNewFoodName -> setName(event.value)
+            is FoodEvent.ChangeNewFoodNutrient -> setNutrition(event.field, event.value)
+            is FoodEvent.EditFood -> editFood(event.id)
+            is FoodEvent.ChangeEditedFoodName -> editName(event.value)
+            is FoodEvent.ChangeEditedFoodNutrient -> editNutrition(event.field, event.value)
+            is FoodEvent.RequestFoodDeletion -> requestDelete(event.id)
+            FoodEvent.SaveNewFood -> saveNewFood()
+            FoodEvent.AddDiaryEntry -> addSelected()
+            FoodEvent.SaveEditedFood -> saveEdit()
+            FoodEvent.DismissFoodEditor -> dismissEdit()
+            FoodEvent.ConfirmFoodDeletion -> confirmDelete()
+            FoodEvent.DismissFoodDeletion -> dismissDelete()
         }
     }
     fun consumeEffect(id: Long) = mutations.consume(id)
@@ -101,7 +99,7 @@ internal class FoodViewModel(
             try {
                 addEntry(selected.id, date, amount)
                 update { copy(completed = true) }
-                mutations.success(EffectAction.Added)
+                mutations.success(FeatureEffectAction.DiaryEntryAdded)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { pendingEntry = false; persist(); throw e }
         }

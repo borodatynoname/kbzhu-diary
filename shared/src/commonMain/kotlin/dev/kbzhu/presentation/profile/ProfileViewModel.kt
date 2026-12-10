@@ -35,13 +35,13 @@ internal class ProfileViewModel(
     }
     fun onEvent(event: ProfileEvent) {
         when (event) {
-            is ProfileEvent.Text -> text(event.field, event.value)
-            is ProfileEvent.SexChanged -> sex(event.value)
-            is ProfileEvent.ActivityChanged -> activity(event.value)
-            is ProfileEvent.GoalChanged -> goal(event.value)
-            is ProfileEvent.ManualChanged -> manual(event.value)
-            is ProfileEvent.Nutrient -> nutrition(event.field, event.value)
-            ProfileEvent.Save -> save()
+            is ProfileEvent.ChangeProfileText -> text(event.field, event.value)
+            is ProfileEvent.ChangeSex -> sex(event.value)
+            is ProfileEvent.ChangeActivity -> activity(event.value)
+            is ProfileEvent.ChangeWeightGoal -> goal(event.value)
+            is ProfileEvent.SetManualGoalsEnabled -> manual(event.value)
+            is ProfileEvent.ChangeNutritionTarget -> nutrition(event.field, event.value)
+            ProfileEvent.SaveGoals -> save()
         }
     }
     fun consumeEffect(id: Long) = mutations.consume(id)

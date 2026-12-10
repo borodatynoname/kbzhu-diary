@@ -185,8 +185,20 @@ final class NutritionFlowTests: XCTestCase {
         let target = element(label)
         reveal(target, insideDialog: !dismissKeyboard)
         let value = target.value as? String ?? ""
-        target.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)).tap()
-        app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2) + text)
+        // Keyboard dismissal can consume a focus tap during an IME transition.
+        // Retry only focusing; never type into whichever field happened to retain focus.
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            target.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)).tap()
+            let focus = XCTNSPredicateExpectation(predicate: focused, object: target)
+            if XCTWaiter.wait(for: [focus], timeout: 2) == .completed { break }
+        }
+        XCTAssertTrue(focused.evaluate(with: target), "Wrong input focus for \(label)")
+        target.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value.count + 2) + text)
+        let entered = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in (target.value as? String) == text }, object: target
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [entered], timeout: 3), .completed, "Input mismatch for \(label)")
     }
 
     private func tapLastButton(_ label: String) {

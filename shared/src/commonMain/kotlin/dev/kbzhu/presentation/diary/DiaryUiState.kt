@@ -26,11 +26,11 @@ internal data class DiaryUiState(
 
 internal sealed interface DiaryEvent {
     data class SelectDate(val date: LocalDate) : DiaryEvent
-    data class Edit(val id: String) : DiaryEvent
-    data class Delete(val id: String) : DiaryEvent
-    data class GramsChanged(val value: String) : DiaryEvent
+    data class EditPortion(val id: String) : DiaryEvent
+    data class RequestEntryDeletion(val id: String) : DiaryEvent
+    data class ChangePortionGrams(val value: String) : DiaryEvent
     data object SavePortion : DiaryEvent
-    data object DismissEdit : DiaryEvent
-    data object ConfirmDelete : DiaryEvent
-    data object DismissDelete : DiaryEvent
+    data object DismissPortionEditor : DiaryEvent
+    data object ConfirmEntryDeletion : DiaryEvent
+    data object DismissEntryDeletion : DiaryEvent
 }
