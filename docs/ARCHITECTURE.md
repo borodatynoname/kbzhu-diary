@@ -184,3 +184,13 @@ state, validation, and calculations. `updateUIViewController` is intentionally e
 Compose observes its own state and does not need updates from SwiftUI. The Xcode build
 phase invokes Gradle to create/link the Shared framework. UIKit/Foundation interop
 stays outside commonMain. This is the small native host even a shared-UI KMP app needs.
+
+## Stage-4 dependency selection
+
+On 2026-12-10, the official [KMP ViewModel guide](https://kotlinlang.org/docs/multiplatform/compose-viewmodel.html),
+[Lifecycle guide](https://kotlinlang.org/docs/multiplatform/compose-lifecycle.html) and
+[Koin Compose guide](https://insert-koin.io/docs/reference/koin-compose/compose/) were checked.
+Maven metadata confirms stable Lifecycle 2.11.0 and Koin 4.2.2; the 4.3 beta is excluded.
+Use the common `org.jetbrains.androidx.lifecycle` and `io.insert-koin` artifacts.
+The JVM target is for tests, where Main is supplied by coroutines-test; it is not a desktop
+UI application and does not need Swing. Kotlin/Compose/Gradle versions remain unchanged.
