@@ -33,7 +33,7 @@ records. It does not introduce fiber, meal grouping, scanning, photos, or extern
 
 `ui/theme` defines the unchanged Material shapes/typography and role-based component tokens:
 AppCardTokens, InputFieldTokens, SegmentedChoiceTokens, DropdownChoiceTokens,
-ScreenHeadingTokens, AppIconTokens, FoodEmblemTokens and NutritionPreviewTokens.
+ScreenHeadingTokens, AppIconTokens, FoodPlaceholderIconTokens and NutritionPreviewCardTokens.
 Components retain their Modifier parameters so callers can intentionally size or lay them out.
 Token names describe a component role rather than a number such as DIMEN_16. Equal values
 with different responsibilities do not have to share a token. Material defaults remain defaults;
