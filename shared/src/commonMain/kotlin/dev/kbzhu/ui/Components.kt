@@ -15,9 +15,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.domain.model.Nutrition
-import dev.kbzhu.presentation.formatting.formatEditableNumber
-import dev.kbzhu.presentation.input.parseDecimalInput
 import dev.kbzhu.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -97,25 +94,6 @@ internal fun <T> Choice(label: String, value: T, values: List<T>, text: @Composa
 @Composable
 internal fun ErrorText(message: StringResource?) {
     if (message != null) Text(stringResource(message), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-}
-
-internal class NutritionFields(initial: Nutrition?) {
-    var calories by mutableStateOf(initial?.calories?.let(::formatEditableNumber).orEmpty())
-    var protein by mutableStateOf(initial?.protein?.let(::formatEditableNumber).orEmpty())
-    var fat by mutableStateOf(initial?.fat?.let(::formatEditableNumber).orEmpty())
-    var carbs by mutableStateOf(initial?.carbs?.let(::formatEditableNumber).orEmpty())
-    fun parse(): Nutrition? {
-        val values = listOf(calories, protein, fat, carbs).map { parseDecimalInput(it) ?: return null }
-        return Nutrition(values[0], values[1], values[2], values[3])
-    }
-}
-
-@Composable
-internal fun NutritionInputs(fields: NutritionFields, enabled: Boolean) {
-    NumberField(fields.calories, { fields.calories = it }, stringResource(Res.string.calories_input), enabled)
-    NumberField(fields.protein, { fields.protein = it }, stringResource(Res.string.protein_input), enabled)
-    NumberField(fields.fat, { fields.fat = it }, stringResource(Res.string.fat_input), enabled)
-    NumberField(fields.carbs, { fields.carbs = it }, stringResource(Res.string.carbs_input), enabled)
 }
 
 @Composable

@@ -11,19 +11,18 @@
 One shared module keeps the learning project navigable. A separate Android launcher
 uses the supported Android KMP library plugin instead of the legacy application target.
 Compose shares UI as well as business logic; native SwiftUI/Android UI would duplicate
-screens. Simple screen state and constructor injection avoid navigation/DI frameworks.
+screens. Typed navigation stays small; constructor injection and an isolated Koin graph supply dependencies.
 
 ## Architectural scope
 
 This MVP is being refactored incrementally. Domain owns pure business models and
 repository/loading contracts. Data implements those contracts and owns serialization,
 file-format versioning and platform persistence. The dependency direction is
-`ui -> domain <- data`; platform entry points initialize Koin with platform storage.
-The application loads/observes through use cases; screens invoke use cases for mutations
-and calculation previews. Koin supplies application/loaded-diary dependencies; AppViewModel owns root loading,
-date tracking and navigation. Feature screens still resolve their scoped use cases in
-monolithic UI functions until their later Route/ViewModel migration. Feature ViewModels
-and stateless screen contents are not implemented yet.
+`ui -> presentation -> domain <- data`; platform entry points initialize Koin with platform storage.
+AppViewModel owns loading, date tracking and typed navigation. Home, Diary, Food and Profile
+ViewModels invoke use cases and expose immutable state. Routes resolve ViewModels and collect
+state with lifecycle awareness; screen contents receive values and explicit events/callbacks.
+Koin access remains at DI/Route boundaries, outside domain, data and screen contents.
 
 The `jvm` target runs shared tests; its source set supplies the calendar locale needed
 to compile the shared UI. The Android/iOS source sets contain real platform adapters.
@@ -41,8 +40,8 @@ The stage-1 changes retain the current repository/UI architecture while clarifyi
 - `presentation/input`: unsigned decimal text parsing with comma/dot support.
 - `presentation/formatting`: calorie/gram display and lossless editable-number formatting.
 
-Screens remain under `ui` until their later feature ViewModel/stateless migration.
-Stages 2–4 introduce the boundaries below.
+Screen rendering remains under `ui`; feature state/operations live under `presentation`.
+Stages 2–5 introduce the boundaries below.
 Model type names changed without changing version-1 JSON field names or enum values.
 Frozen fictional JSON documents in `Version1DiaryFixtures` cover old defaults, profiles,
 manual precision, historical snapshots, and round-trip behavior independently of fixture generation.
@@ -111,13 +110,13 @@ base UseCase abstraction. It has no dependency on data, Compose, resource IDs, d
 or a DI container.
 
 - LoadDiaryUseCase performs explicit asynchronous initialization/retry through the loader.
-  App retains the successful repository while mounted; observation never reloads storage.
+  The process-owned session loader retains the successful repository; observation never reloads storage.
 - ObserveDiaryUseCase exposes the loaded StateFlow. ObserveFoodsUseCase projects distinct
   food lists; ObserveDiaryDayUseCase combines the consumer's selected-date flow with diary
   snapshots into DiaryDay (date, entries, precise total, current target). Unrelated changes
   do not emit duplicate projections. These operations create no scope or eager subscription;
-  collectors own their lifetime. The food/day projections are ready for later ViewModels;
-  current UI still derives its display from the single observed snapshot.
+  collectors own their lifetime. HomeViewModel uses the day projection; other feature ViewModels observe the already
+  loaded snapshot and derive their state. The root UI no longer subscribes to diary data.
 - SaveFoodUseCase trims/validates input and returns the committed Food/ID; DeleteFoodUseCase
   removes the reusable food without changing entry snapshots. Creation and adding a portion
   remain separate operations.
@@ -137,8 +136,7 @@ food. Cancellation during commit retains the repository semantics described abov
 observe/reload committed state before deciding to retry creation.
 
 Stage 3 introduced these operations without changing the storage format. Stage 4 supplies
-them through Koin and makes root collection lifecycle-aware; feature ViewModels and
-stateless screen contents remain tasks R17–R25.
+them through Koin; stage 5 makes feature state and command ownership explicit.
 
 ## Toolchain
 Verified against published Maven metadata and official documentation on 2026-12-05:
@@ -225,7 +223,7 @@ Failed/cancelled loading can be retried by a new/current root owner. The loaded 
 one DiaryRepository and its use cases; it remains valid while controllers/Activities are
 recreated. No placeholder empty repository is exposed before successful loading. Domain
 and data classes do not query Koin; container access stays in DI and current UI boundaries.
-The screen Scope parameters/injection are temporary until R17–R25 introduce feature Routes.
+Only Routes receive the loaded Scope; screen contents never resolve dependencies.
 
 AppViewModel is a Koin ViewModel factory, retained by the native ViewModelStore: the Android
 Activity owner survives configuration changes; a new iOS controller gets its own root owner
@@ -243,16 +241,51 @@ restoration can restore this navigation; a force-stop/cold launch is not a guara
 UI session, and iOS process relaunch starts a new native UI owner. Persistent diary JSON is
 independent and remains intact.
 
-Each add-food visit gets a fresh ID. Compose key(id) separates its form state from old closed
-visits. Opening from Home selects today; opening from Diary uses its selected date. An open
-visit retains its original date through normal midnight rollover, so success returns to the
-actual entry day. If a backwards clock/time-zone change makes that date future, it is clamped
-to the new today. Back closes adding first, then returns another tab to Home, then lets the
-native host handle Back. Duplicate open events reuse the currently open visit.
+Each add-food visit gets a fresh ID and its own child ViewModelStore, held by AppViewModel.
+Closing the visit clears that owner and its UI checkpoint. Activity recreation retains the
+same child owner; another visit starts clean. Home/Diary/Profile ViewModels use the root
+native owner and survive tab switches. Owner clearing cancels their jobs.
+Opening from Home selects today; opening from Diary uses its selected date. An open visit
+retains its original date through normal midnight rollover, so success returns to the actual
+entry day. A backwards clock/time-zone change that makes it future clamps it to today.
+Back closes adding first, then returns another tab to Home, then lets the native host handle
+Back. Duplicate open events reuse the current visit.
 
-The current creation draft and input mode use explicit Compose savers for exact text during
-host recreation; closing/reopening starts a fresh draft. Edit/delete modals and validation
-messages remain ephemeral. R21–R25 will move business form state and SaveAction into feature
-ViewModels. Their addition owner must keep the same per-visit lifetime and clear on close;
-Home/Diary/Profile owners should survive tab switches. Stage 4 does not claim that feature
-screens are stateless or that every in-flight form operation is restored after process death.
+## Feature state and effects (stage 5)
+
+HomeViewModel derives today's totals, bounded ring/bar fractions, the real (possibly over
+100) calorie percentage, and three recent entries. DiaryViewModel owns the selected day,
+marked dates and portion/delete dialogs. FoodViewModel owns library search, creation/edit
+forms, selected food identity, portion preview and commands. ProfileViewModel owns calculated
+and manual goal forms, estimates, validation and save feedback. Unsaved profile edits survive
+unrelated diary updates. Input strings remain exact until explicit parsing; saved editable
+values do not round through display formatting. The persistent JSON schema remains v1.
+
+FeatureMutations launches commands only in the owning viewModelScope. A session-shared
+OperationStatus prevents concurrent commands and navigation while a write is pending;
+it is a UI guard, not a replacement for the repository mutex. Duplicate events cannot queue
+the same pending operation. Exceptions become resource IDs; cancellation is rethrown, the
+guard is released, and no retry is launched automatically. A failed operation retains its
+form/dialog for an explicit retry. The returned product ID is used for a later portion save.
+
+Routes observe immutable state and an acknowledged UI effect (saved/added/message).
+FeatureEffects consumes an effect before handling focus, keyboard, snackbar or navigation.
+Recomposition never writes data. Snackbar delivery is best effort; persistence success is
+represented by feature/repository state. The root Compose coroutine scope only displays
+snackbars and never owns repository writes.
+
+FoodDraftPersistence stores primitive exact form strings, selected ID, search, input mode
+and pending-command markers in the root SavedStateHandle under the visit ID. It never writes
+these checkpoints to diary.json. Android saved-state restoration recreates an open visit;
+iOS cold launch has no equivalent process-restoration guarantee. An interrupted create asks
+the user to review the library; an interrupted add returns to the selected diary day for
+review. Neither command is replayed automatically because cancellation/process loss may
+occur after commit. Edit/delete dialogs and profile/diary drafts survive native owner
+retention but are not promised across process death.
+
+Screen contents are stateless for business state: no repository, DI, use-case invocation,
+mutable form owner or SaveAction. Intentional local UI state remains for scroll position,
+date-picker visibility/selection, dropdown expansion and focus/keyboard/snackbar mechanics.
+FoodScreen's mode/selection effect only resets scrolling. DatePickerState does not mutate
+the selected business date until the user confirms an event. Design-token work belongs to
+stage 6; existing geometry and visual structure are preserved here.

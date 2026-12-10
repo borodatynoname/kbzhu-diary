@@ -16,47 +16,35 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.kbzhu.domain.usecase.CalculatePortionNutritionUseCase
-import dev.kbzhu.domain.usecase.UpdateDiaryPortionUseCase
-import dev.kbzhu.domain.usecase.DeleteDiaryEntryUseCase
-import org.koin.core.scope.Scope
-import org.koin.compose.koinInject
-import dev.kbzhu.domain.model.DiarySnapshot
-import dev.kbzhu.domain.model.DiaryEntry
-import dev.kbzhu.domain.validation.PortionLimits
+import dev.kbzhu.presentation.diary.DiaryUiState
+import dev.kbzhu.presentation.diary.DiaryEvent
+import dev.kbzhu.presentation.diary.PortionEditorState
 import dev.kbzhu.presentation.formatting.formatCalories
-import dev.kbzhu.presentation.formatting.formatEditableNumber
 import dev.kbzhu.presentation.formatting.formatGrams
-import dev.kbzhu.presentation.input.parseDecimalInput
 import dev.kbzhu.resources.*
 import kotlin.time.Instant
 import kotlinx.datetime.*
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun DiaryScreen(
-    data: DiarySnapshot, diaryScope: Scope, date: LocalDate, today: LocalDate,
-    selectDate: (LocalDate) -> Unit, openAdd: () -> Unit, busy: Boolean, save: SaveAction,
-) {
-    val calculatePortion = koinInject<CalculatePortionNutritionUseCase>(scope = diaryScope)
-    val updatePortion = koinInject<UpdateDiaryPortionUseCase>(scope = diaryScope)
-    val deleteEntry = koinInject<DeleteDiaryEntryUseCase>(scope = diaryScope)
+internal fun DiaryScreen(state: DiaryUiState, onEvent: (DiaryEvent) -> Unit, openAdd: () -> Unit) {
     var datePicker by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<DiaryEntry?>(null) }
-    var deleting by remember { mutableStateOf<DiaryEntry?>(null) }
-    val entries = data.entriesOn(date)
-    val total = data.totalsOn(date)
+    val date = state.date
+    val today = state.today
+    val busy = state.busy
+    val entries = state.entries
+    val total = state.total
+    val selectDate: (LocalDate) -> Unit = { onEvent(DiaryEvent.SelectDate(it)) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { ScreenHeading(stringResource(Res.string.diary_title), if (date == today) stringResource(Res.string.today_date, dateLabel(date)) else dateLabel(date)) }
-        item { WeekCalendar(data, date, today, selectDate, { datePicker = true }, busy) }
+        item { WeekCalendar(state.markedDates, date, today, selectDate, { datePicker = true }, busy) }
         item {
             AppCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(Res.string.calories_amount, formatCalories(total.calories)), style = MaterialTheme.typography.headlineMedium)
-                    data.target?.let { Text(stringResource(Res.string.target_calories, formatCalories(it.calories)), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    state.target?.let { Text(stringResource(Res.string.target_calories, formatCalories(it.calories)), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                data.target?.let { target ->
+                state.target?.let { target ->
                     LinearProgressIndicator(progress = { (total.calories / target.calories).toFloat().coerceIn(0f,1f) },
                         modifier = Modifier.fillMaxWidth(), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, gapSize = 0.dp, drawStopIndicator = {})
                 }
@@ -95,24 +83,24 @@ internal fun DiaryScreen(
                 }
                 Text(stringResource(Res.string.macro_summary, formatGrams(entry.nutrition.protein), formatGrams(entry.nutrition.fat), formatGrams(entry.nutrition.carbs)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row {
-                    TextButton(onClick = { editing = entry }, enabled = !busy) { Text(stringResource(Res.string.edit_portion)) }
-                    TextButton(onClick = { deleting = entry }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
+                    TextButton(onClick = { onEvent(DiaryEvent.Edit(entry.id)) }, enabled = !busy) { Text(stringResource(Res.string.edit_portion)) }
+                    TextButton(onClick = { onEvent(DiaryEvent.Delete(entry.id)) }, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(stringResource(Res.string.delete)) }
                 }
             }
         }
     }
     if (datePicker) CalendarDialog(date, today, { datePicker = false }, { selectDate(it); datePicker = false })
-    editing?.let { entry ->
-        PortionDialog(entry, calculatePortion, busy, { editing = null }) { grams -> save({ updatePortion(entry.id, grams) }, { editing = null }) }
+    state.editing?.let { editor ->
+        PortionDialog(editor, busy, { onEvent(DiaryEvent.DismissEdit) }, { onEvent(DiaryEvent.GramsChanged(it)) }, { onEvent(DiaryEvent.SavePortion) })
     }
-    deleting?.let { entry ->
+    state.deleting?.let { entry ->
         ConfirmDelete(stringResource(Res.string.delete_entry_title), stringResource(Res.string.delete_entry_message, entry.foodName, formatGrams(entry.grams)), busy,
-            { deleting = null }, { save({ deleteEntry(entry.id) }, { deleting = null }) })
+            { onEvent(DiaryEvent.DismissDelete) }, { onEvent(DiaryEvent.ConfirmDelete) })
     }
 }
 
 @Composable
-private fun WeekCalendar(data: DiarySnapshot, date: LocalDate, today: LocalDate, selectDate: (LocalDate) -> Unit, openCalendar: () -> Unit, busy: Boolean) {
+private fun WeekCalendar(markedDates: Set<LocalDate>, date: LocalDate, today: LocalDate, selectDate: (LocalDate) -> Unit, openCalendar: () -> Unit, busy: Boolean) {
     val start = weekStart(date)
     AppCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -145,7 +133,7 @@ private fun WeekCalendar(data: DiarySnapshot, date: LocalDate, today: LocalDate,
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                             Text(day.day.toString(), style = MaterialTheme.typography.titleMedium)
                             Box(Modifier.size(4.dp).background(
-                                if (data.entriesOn(day).isEmpty()) androidx.compose.ui.graphics.Color.Transparent
+                                if (day !in markedDates) androidx.compose.ui.graphics.Color.Transparent
                                 else if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary, CircleShape))
                         }
                     }
@@ -172,22 +160,16 @@ private fun CalendarDialog(date: LocalDate, today: LocalDate, dismiss: () -> Uni
 }
 
 @Composable
-private fun PortionDialog(entry: DiaryEntry, calculatePortion: CalculatePortionNutritionUseCase, busy: Boolean, dismiss: () -> Unit, confirm: (Double) -> Unit) {
-    var grams by remember { mutableStateOf(formatEditableNumber(entry.grams)) }
-    var error by remember { mutableStateOf<StringResource?>(null) }
+private fun PortionDialog(editor: PortionEditorState, busy: Boolean, dismiss: () -> Unit, changeGrams: (String) -> Unit, confirm: () -> Unit) {
     AlertDialog(onDismissRequest = { if (!busy) dismiss() }, title = { Text(stringResource(Res.string.edit_portion)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(entry.foodName, style = MaterialTheme.typography.titleMedium)
-                NumberField(grams,{ grams = it; error = null },stringResource(Res.string.portion_grams),!busy)
-                parseDecimalInput(grams)?.takeIf { it > 0 && it <= PortionLimits.MAX_MASS_GRAMS }?.let { NutritionPreview(calculatePortion(entry.per100g, it)) }
-                ErrorText(error)
+                Text(editor.entry.foodName, style = MaterialTheme.typography.titleMedium)
+                NumberField(editor.grams,changeGrams,stringResource(Res.string.portion_grams),!busy)
+                editor.preview?.let { NutritionPreview(it) }
+                ErrorText(editor.error)
             }
         },
-        confirmButton = { TextButton(onClick = {
-            val amount = parseDecimalInput(grams)
-            if (amount == null || amount <= 0 || amount > PortionLimits.MAX_MASS_GRAMS) error = Res.string.error_portion
-            else confirm(amount)
-        },enabled = !busy) { Text(stringResource(Res.string.save)) } },
+        confirmButton = { TextButton(onClick = confirm,enabled = !busy) { Text(stringResource(Res.string.save)) } },
         dismissButton = { TextButton(onClick = dismiss,enabled = !busy) { Text(stringResource(Res.string.cancel)) } })
 }

@@ -17,9 +17,13 @@ read docs/refactoring/PLAN.md before starting or resuming. Load only relevant fi
   disposal. Platform entry points resolve the process owner. Koin stays in DI/UI boundaries.
 - AppViewModel belongs to the native ViewModelStore; use lifecycle-aware collection and
   DateSource for current-day behavior. Navigation uses typed tabs and per-add-visit IDs;
-  SavedStateHandle stores only primitive UI navigation, not persistent diary data.
-- Feature functions currently resolve scoped use cases temporarily. Remove that DI lookup
-  when implementing their Route/ViewModel tasks R17–R25; keep domain/data constructor-injected.
+  SavedStateHandle stores primitive navigation and per-visit food UI checkpoints, not diary data.
+- Feature Routes resolve ViewModels and collect state/effects with lifecycle awareness.
+  Screen contents accept immutable UiState and events/callbacks; no DI, use-case lookup,
+  parsing or persistence jobs in screens. Keep domain/data constructor-injected.
+- Commands belong to viewModelScope; OperationStatus guards pending writes/navigation.
+  Never automatically replay an interrupted create/add. Preserve exact per-visit food
+  checkpoints in root SavedStateHandle and clear the child owner/checkpoint on close.
 - Use the version catalog, stable compatible dependencies, and Gradle Wrapper.
 - Use constructor injection; avoid unnecessary modules, frameworks, and abstractions.
 - Route application commands and calculation previews through domain use cases. Keep
