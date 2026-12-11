@@ -1,6 +1,6 @@
 package dev.kbzhu
 
-import dev.kbzhu.data.LocalStorage
+import dev.kbzhu.data.local.LocalStorage
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.coroutines.Dispatchers

@@ -14,3 +14,7 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 .swiftpm/
+
+# Python QA tooling
+__pycache__/
+*.py[cod]

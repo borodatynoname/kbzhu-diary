@@ -10,7 +10,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val storage = AndroidStorage(applicationContext)
-        setContent { App(storage) }
+        val graph = (application as DiaryApplication).graph
+        setContent { App(graph) }
     }
 }
