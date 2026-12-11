@@ -10,8 +10,11 @@ struct KbzhuDiaryApp: App {
 }
 
 struct ComposeView: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> UIViewController {
+    static func makeController() -> UIViewController {
         MainViewControllerKt.MainViewController()
+    }
+    func makeUIViewController(context: Context) -> UIViewController {
+        Self.makeController()
     }
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }

@@ -3,6 +3,7 @@ import XCTest
 /// End-to-end checks for the shared UI; run on a disposable simulator.
 final class NutritionFlowTests: XCTestCase {
     private var app: XCUIApplication!
+    private var qaStorageCleanup: (() -> Void)?
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -11,6 +12,7 @@ final class NutritionFlowTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        defer { qaStorageCleanup?(); qaStorageCleanup = nil }
         let capture = XCTAttachment(screenshot: app.screenshot())
         capture.name = "Final UI state"
         capture.lifetime = .keepAlways
@@ -119,6 +121,153 @@ final class NutritionFlowTests: XCTestCase {
         expect("Выберите день")
         tap("Отмена")
         expect("Дневник питания")
+    }
+
+    func testCorruptAndUnsupportedStorageCanRetryWithoutReplacingTheFile() throws {
+        let file = try configuredQaDiary()
+        for document in ["broken json", "{\"schemaVersion\":99,\"profile\":\"future\"}"] {
+            app.terminate()
+            let bytes = Data(document.utf8)
+            try bytes.write(to: file, options: .atomic)
+            app.launch()
+            expect("Не удалось открыть дневник")
+            expect(document == "broken json"
+                ? "Файл дневника повреждён или содержит некорректные данные. Он сохранён без изменений. Повторите попытку после восстановления файла; не удаляйте приложение."
+                : "Дневник сохранён в более новой или неподдерживаемой версии формата. Данные не изменены. Откройте их в совместимой версии приложения.")
+            tap("Повторить")
+            expect("Не удалось открыть дневник")
+            XCTAssertEqual(try Data(contentsOf: file), bytes)
+            // Restore valid data while the failed loader/root are still alive.
+            try Data("{}".utf8).write(to: file, options: .atomic)
+            tap("Повторить")
+            expect("Сегодня")
+        }
+    }
+
+    func testFailedFoodWriteKeepsTheDraftForExplicitRetry() throws {
+        let file = try configuredQaDiary()
+        try Data("{}".utf8).write(to: file, options: .atomic)
+        app.launch()
+        tap("Добавить еду")
+        fill("Название продукта", "Retry QA")
+        fill("Калории, ккал", "200")
+        fill("Белки, г", "10")
+        fill("Жиры, г", "5")
+        fill("Углеводы, г", "20")
+        let before = try Data(contentsOf: file)
+        let directory = file.deletingLastPathComponent()
+        let permissions = try FileManager.default.attributesOfItem(atPath: directory.path)[.posixPermissions]
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: directory.path)
+        tap("Сохранить продукт")
+        expect("Не удалось сохранить. Проверьте свободное место и повторите попытку.")
+        XCTAssertEqual(element("Название продукта").value as? String, "Retry QA")
+        XCTAssertEqual(element("Калории, ккал").value as? String, "200")
+        XCTAssertEqual(try Data(contentsOf: file), before)
+        try FileManager.default.setAttributes([.posixPermissions: permissions ?? 0o755], ofItemAtPath: directory.path)
+        tap("Сохранить продукт")
+        expect("Выбрать другой продукт")
+        let document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        XCTAssertEqual((document["foods"] as? [[String: Any]])?.count, 1)
+    }
+
+    func testPastDateReuseAndClosedDraftStayIndependent() throws {
+        let file = try configuredQaDiary()
+        try Data("{}".utf8).write(to: file, options: .atomic)
+        app.launch()
+        let past = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: -7, to: Date()))
+        let label = DateFormatter()
+        label.locale = Locale(identifier: "ru_RU")
+        label.dateFormat = "d MMMM yyyy 'г.'"
+        let separator = Locale.current.decimalSeparator ?? "."
+        tap("Дневник")
+        tap("Предыдущая неделя")
+        expect(label.string(from: past))
+        tap("Добавить еду")
+        fill("Название продукта", "Discard QA")
+        fill("Калории, ккал", "54\(separator)321")
+        tap("Закрыть добавление")
+        expect(label.string(from: past))
+        tap("Добавить еду")
+        XCTAssertEqual(element("Название продукта").value as? String ?? "", "")
+        XCTAssertEqual(element("Калории, ккал").value as? String ?? "", "")
+        fill("Название продукта", "Past QA")
+        fill("Калории, ккал", "200")
+        fill("Белки, г", "10")
+        fill("Жиры, г", "5")
+        fill("Углеводы, г", "20")
+        tap("Сохранить продукт")
+        fill("Масса порции, г", "37\(separator)5")
+        tap("Добавить в дневник")
+        expect(label.string(from: past))
+        expect("75 ккал")
+        tap("Вернуться к сегодня")
+        expect("Пока ничего не добавлено")
+        tap("Добавить еду")
+        tap("Выбрать")
+        fill("Масса порции, г", "50")
+        tap("Добавить в дневник")
+        expect("100 ккал")
+        let document = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let entries = try XCTUnwrap(document["entries"] as? [[String: Any]])
+        XCTAssertEqual((document["foods"] as? [[String: Any]])?.count, 1)
+        XCTAssertEqual(entries.count, 2)
+        let iso = DateFormatter()
+        iso.locale = Locale(identifier: "en_US_POSIX")
+        iso.dateFormat = "yyyy-MM-dd"
+        XCTAssertEqual(entries.first?["date"] as? String, iso.string(from: past))
+        XCTAssertEqual(entries.last?["date"] as? String, iso.string(from: Date()))
+    }
+
+    /// Optional simulator fixture access is confined to the test runner, never the app.
+    /// A caller must explicitly supply the disposable QA app's container via TEST_RUNNER_.
+    private func configuredQaDiary() throws -> URL {
+        #if targetEnvironment(simulator)
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["KBZHU_QA_APP_DATA_PATH"] ?? environment["TEST_RUNNER_KBZHU_QA_APP_DATA_PATH"] else {
+            throw XCTSkip("Supply the disposable QA app container to run storage-fixture tests")
+        }
+        let requestedRoot = URL(fileURLWithPath: path).standardizedFileURL
+        guard requestedRoot.path.contains("/CoreSimulator/Devices/"), requestedRoot.path.contains("/Containers/Data/Application/") else {
+            throw XCTSkip("Storage-fixture tests require an explicit Simulator app container")
+        }
+        app.terminate()
+        // Installing an updated app can move its data to another UUID. Resolve only
+        // this bundle inside the explicitly selected QA Simulator's container directory.
+        let manager = FileManager.default
+        let containersDirectory = requestedRoot.deletingLastPathComponent().resolvingSymlinksInPath()
+        let runnerDirectory = URL(fileURLWithPath: NSHomeDirectory()).deletingLastPathComponent().resolvingSymlinksInPath()
+        _ = try XCTUnwrap(containersDirectory == runnerDirectory ? runnerDirectory : nil,
+            "Disable parallel simulator cloning for fixture tests")
+        let containers = try manager.contentsOfDirectory(at: containersDirectory, includingPropertiesForKeys: nil)
+        let matches = containers.filter { candidate in
+            let metadata = candidate.appendingPathComponent(".com.apple.mobile_container_manager.metadata.plist")
+            guard let bytes = try? Data(contentsOf: metadata),
+                  let plist = try? PropertyListSerialization.propertyList(from: bytes, format: nil),
+                  let values = plist as? [String: Any] else { return false }
+            return values["MCMMetadataIdentifier"] as? String == "dev.kbzhu.diary"
+        }
+        let root = try XCTUnwrap(matches.count == 1 ? matches.first : nil,
+            "Expected exactly one live QA container for the application")
+        let directory = root.appendingPathComponent("Library/Application Support", isDirectory: true)
+        let file = directory.appendingPathComponent("diary.json")
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        let existed = manager.fileExists(atPath: file.path)
+        let original = existed ? try Data(contentsOf: file) : nil
+        let attributes = try manager.attributesOfItem(atPath: directory.path)
+        let permissions = try XCTUnwrap(attributes[.posixPermissions])
+        let application = try XCTUnwrap(app)
+        qaStorageCleanup = {
+            application.terminate()
+            do {
+                try manager.setAttributes([.posixPermissions: permissions], ofItemAtPath: directory.path)
+                if let original = original { try original.write(to: file, options: .atomic) }
+                else if manager.fileExists(atPath: file.path) { try manager.removeItem(at: file) }
+            } catch { XCTFail("Could not restore the disposable QA storage fixture") }
+        }
+        return file
+        #else
+        throw XCTSkip("Storage-fixture tests require a disposable iOS Simulator")
+        #endif
     }
 
     private func element(_ label: String) -> XCUIElement {

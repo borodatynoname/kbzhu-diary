@@ -1,9 +1,9 @@
 # План рефакторинга
 
-Дата создания: 9 декабря 2026 года. Статус: **этап 6 (R26–R29) завершён; PR №6 в develop, не влит**.
+Дата создания: 9 декабря 2026 года. Статус: **этап 7 завершён; R00–R33 выполнены, PR №7 открыт в develop и ожидает слияния владельцем**.
 
 Рабочий процесс: `main` → `develop` → `refactoring/stage-N`, где N — номер этапа.
-Для текущего этапа используется `refactoring/stage-5`; Pull Request открывается в `develop`.
+Для текущего этапа используется `refactoring/stage-7`; Pull Request открывается в `develop`.
 Самостоятельно сливать PR в `develop` или изменять `main` не требуется.
 
 PR этапа 4: [№4 — граф зависимостей и жизненный цикл](https://github.com/borodatynoname/kbzhu-diary/pull/4).
@@ -367,7 +367,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 
 ## Этап 7 — Интеграция, документация и передача результата
 
-- [ ] **R30 — Провести итоговую интеграционную и визуальную проверку Android.**
+- [x] **R30 — Провести итоговую интеграционную и визуальную проверку Android.**
   Зависимости: R28.
   Результат: итоговая debug-сборка Android, Lint, общие тесты и тесты ViewModel и проверка
   на отдельном устройстве: загрузка/повтор, профиль, ручные цели, повторное использование
@@ -377,7 +377,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   наблюдения по светлой/тёмной теме и компактному экрану. Непроверенное восстановление
   после уничтожения процесса явно указать, не заявляя о его покрытии.
 
-- [ ] **R31 — Провести итоговую проверку интеграции и жизненного цикла iOS.**
+- [x] **R31 — Провести итоговую проверку интеграции и жизненного цикла iOS.**
   Зависимости: R28.
   Результат: сборка фреймворка/приложения для симулятора и отдельные UI-проверки тех же
   сценариев, владельцев общих ViewModel, пересоздания контроллера, времени жизни DI и клавиатуры.
@@ -385,7 +385,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   совместимость исходных тестовых данных. Физический iPhone не требуется.
   Не очищать данные симулятора владельца.
 
-- [ ] **R32 — Обновить архитектурную документацию и инструкции разработчика.**
+- [x] **R32 — Обновить архитектурную документацию и инструкции разработчика.**
   Зависимости: R29, R30, R31.
   Результат: обновить ARCHITECTURE, TESTING, русский корневой README, архитектурные
   правила AGENTS и ROADMAP по фактически реализованным слоям, DI, ViewModel,
@@ -393,7 +393,7 @@ shared/src/commonMain/kotlin/dev/kbzhu/
   Готовность и проверки: актуальны имена файлов, ссылки и команды; описание архитектуры
   соответствует коду; сохранены русская главная страница и предпочтения владельца по сообщениям коммитов.
 
-- [ ] **R33 — Провести заключительный аудит рефакторинга.**
+- [x] **R33 — Провести заключительный аудит рефакторинга.**
   Зависимости: R32.
   Результат: проверить завершённый список, оставшиеся ограничения, состав изменений
   и последовательную историю коммитов. Убедиться, что не остались временные переходные
@@ -456,6 +456,10 @@ shared/src/commonMain/kotlin/dev/kbzhu/
 | R29 | Выполнена, 10 декабря 2026 года | Swift/AppKit/CoreGraphics/ImageIO-рендер — отдельный macOS-инструмент документации: пять локальных исходных PNG, два PNG галереи. Все 7 PNG открыты/проверены, размеры и ссылки корректны; ссылок на скрипт в Gradle/Xcode нет. В README и инструкции описаны границы, зависимость от macOS и отличие от SwiftUI-хоста. Код/изображения не менялись; генератор не запускался согласно критерию задачи. | Коммит [5aa6e53](https://github.com/borodatynoname/kbzhu-diary/commit/5aa6e53), опубликован; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop. |
 | R28 | Выполнена, 10 декабря 2026 года | Общие composable выделены в ui/components по обязанностям, тема — в ui/theme. Явные имена DecimalInputField/DropdownChoiceField/DeleteConfirmationDialog/NutritionPreviewCard; события с глаголами ChangePortionGrams/SaveGoals/ConfirmFoodDeletion. Payload FeatureEffect отделён от runner, Route используют viewModel/diaryScope. Удалены 3 неподключённые иконки, неиспользуемые импорты и старые общие файлы. Границы domain/data/presentation/UI проверены, циклов между слоями не найдено; Android/iOS/JVM source sets и оба Gradle-модуля сохранены. 97 JVM-тестов, Android APK/Lint (0 замечаний), Kotlin iOS Simulator compilation прошли. Финальные UI-прогоны прошли: Android профиль/клавиатура и 2 iOS XCTest. Первый XCTest обнаружил ошибку автоматического фокуса ввода; помощник теперь проверяет фокус и точное значение, повтор прошёл. | Коммит [4c59089](https://github.com/borodatynoname/kbzhu-diary/commit/4c59089), опубликован; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop. |
 | Проверка этапа 6 | Выполнена, 10 декабря 2026 года | R26–R29 завершены. 97 JVM-тестов, Android debug/Lint (0 замечаний), Kotlin iOS Simulator compilation, Xcode build и 2 iOS XCTest прошли (/private/tmp/kbzhu-stage6-final-2.xcresult). Android: светлая/тёмная × 360×780/360×640, 24 снимка; 20 статичных областей совпадают, 4 scrolled профиля проверены отдельно. На финальном нейминге 4 Home Android и 2 Home iOS совпадают по пикселям в области приложения. Android compact dark: soft keyboard, скролл, создание продукта, 37,5 г → 75 ккал; профиль: ошибки/dropdown/2136 ккал/точные ручные цели/cold reload. Исходные QA JSON восстановлены побайтно. ANR/графика эмулятора и исправление focus помощника XCTest описаны выше; источник приложения для них не менялся. Swift-рендер и PNG не менялись/не перегенерировались. Это не performance benchmark; UIKit controller recreation и native business unit tests отдельно не запускались. Этап 7 не начат. | Ветка refactoring/stage-6 опубликована; [PR №6](https://github.com/borodatynoname/kbzhu-diary/pull/6) → develop, не влит. XCTest helper: [a1008e6](https://github.com/borodatynoname/kbzhu-diary/commit/a1008e6). Документация завершается текущим коммитом; main не изменён. |
+| R30 | Выполнена, 11 декабря 2026 года | 11 декабря: 97 JVM-тестов (0 ошибок), Android debug/Lint (0 замечаний). QA AVD Kbzhu_Redesign_QA, Android 16/API 36; host GPU Apple M4 Pro, 4 vCPU. Пройдены профиль/границы/активность/2136 ккал/точные ручные цели/cold reload, frozen v1/точные порции/история, поиск/редактирование/повторное использование/удаление продукта и записи, запрет нулевой порции, календарь/прошлая дата/Back/Home→сегодня, поворот и background kill/relaunch с навигацией и открытым точным черновиком, чистое новое посещение. Corrupt/future JSON не заменяются; Retry восстанавливает загрузку. Реальные ошибки записи Android проверены read-only каталогом: файл/черновик сохранены, явный повтор создаёт ровно 1 продукт/1 запись. Свежие светлая/тёмная главные 360×780 и 360×640 осмотрены; компактный тёмный soft keyboard/скролл/37,5 г→75 ккал прошёл. В compact необходима прокрутка, зарезервирован нижний отступ под FAB. QA JSON восстановлен побайтно. Начальный SwiftShader/2 vCPU cold-start FocusEvent ANR учтён; на host GPU/4 vCPU все повторы прошли без новых am_anr. Это не performance benchmark; API 26 и физическое Android-устройство отдельно не проверялись. | Коммиты [4c4b16d](https://github.com/borodatynoname/kbzhu-diary/commit/4c4b16d) опубликованы; [PR №7](https://github.com/borodatynoname/kbzhu-diary/pull/7) → develop, не влит. |
+| R31 | Выполнена, 11 декабря 2026 года | 97 общих тестов выполнены Kotlin/Native на отдельном iPhone 17/iOS 27.2 (0 ошибок); iosArm64 скомпилирован. Xcode build-for-testing и финальный test-without-building прошли: 5 UI-тестов + 1 hosted UIKit (6, без ошибок и пропусков), /private/tmp/kbzhu-stage7-final.xcresult. Проверены профиль/ручные цели/точность/история/библиотека/перезапуск/русский календарь/прошлая дата/повторное использование/новый чистый черновик, клавиатура и реальная загрузка/запись Foundation. Corrupt/future JSON не заменяются; Retry восстанавливает тот же процесс, read-only каталог сохраняет черновик и допускает явный повтор без дубликата. Hosted UIKit монтирует, отсоединяет, повторно присоединяет и заменяет настоящий Compose-контроллер в одном процессе; общий Native-набор отдельно проверяет граф/владельцев. GC/утечки и восстановление несохранённых iOS-форм после cold launch не заявляются. Runner отключает parallel cloning, разрешает только явно выбранный QA-контейнер и восстанавливает исходные байты/права; восстановление проверено. Симулятор владельца не менялся. | Коммиты [ed72413](https://github.com/borodatynoname/kbzhu-diary/commit/ed72413), [657de7d](https://github.com/borodatynoname/kbzhu-diary/commit/657de7d), [f93a200](https://github.com/borodatynoname/kbzhu-diary/commit/f93a200) опубликованы; [PR №7](https://github.com/borodatynoname/kbzhu-diary/pull/7) → develop, не влит. |
+| R32 | Выполнена, 11 декабря 2026 года | ARCHITECTURE/TESTING приведены к итоговой структуре слоёв, процессному графу, владельцам ViewModel, сохранению состояния, DI и native boundaries. Русский README содержит разбор каждой части Swift-хоста и сравнение с Android Native. Удалены устаревшие сводки ROADMAP/TESTING, исторические проверки сохранены в журнале. AGENTS указывает явный QA UUID и полный runner. Команды сверены с успешными прогонами: 97 JVM + тот же набор 97 Native, Android debug/Lint 0, 6 Xcode 0 ошибок/пропусков. Локальные Markdown-ссылки и code fences проверены; имена/версии сверены с исходниками. Изображения/рендерер не менялись. | Коммиты [c42ba5d](https://github.com/borodatynoname/kbzhu-diary/commit/c42ba5d) опубликованы; [PR №7](https://github.com/borodatynoname/kbzhu-diary/pull/7) → develop, не влит. |
+| R33 | Выполнена, 11 декабря 2026 года | Заключительный аудит R00–R32, импортов/границ/временных адаптеров, модулей, frozen v1 и состава файлов прошёл. Изменений shared production/schema/fixtures/UI/artwork в фазе 7 нет; build/local/cache артефакты не отслеживаются. plutil, Python compile/help, локальные ссылки и GitHub Markdown render/menu heading slugs/details проверены. XML/xcresult подтверждают 97 JVM, тот же набор 97 Native, 6 Xcode без ошибок/пропусков и Lint 0. QA JSON обеих платформ восстановлены побайтно, display overrides сброшены; остановлены только QA-устройства. История состоит из небольших тематических коммитов без префиксов. origin/owner/private проверены; ветка отправлена, PR открыт в develop. main сохранён, слияние не выполнялось. Ограничения физических устройств/API 26/performance/GC и iOS unsaved cold restoration описаны в TESTING. | Аудит [fa4e97a](https://github.com/borodatynoname/kbzhu-diary/commit/fa4e97a) опубликован; [PR №7](https://github.com/borodatynoname/kbzhu-diary/pull/7) refactoring/stage-7 → develop, OPEN, ready for review, не влит. Итоговый статус фиксируется отдельным коммитом документации. |
 
 Для каждой задачи реализации добавлять строку с командами/результатами, проверенными
 платформами, известными ограничениями и следующим действием, если работа не закончена.
